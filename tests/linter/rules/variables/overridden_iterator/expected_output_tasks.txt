@@ -1,0 +1,3 @@
+tasks.robot:4:9:4:17 [W] VAR14 FOR loop iterator '@{items}' is overridden
+
+Found 1 issue.

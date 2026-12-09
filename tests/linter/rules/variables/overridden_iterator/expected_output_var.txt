@@ -1,0 +1,8 @@
+var_syntax.robot:4:16:4:23 [W] VAR14 FOR loop iterator '@{list}' is overridden
+var_syntax.robot:5:16:5:23 [W] VAR14 FOR loop iterator '@{list}' is overridden
+var_syntax.robot:6:16:6:23 [W] VAR14 FOR loop iterator '@{list}' is overridden
+var_syntax.robot:7:16:7:23 [W] VAR14 FOR loop iterator '@{list}' is overridden
+var_syntax.robot:8:16:8:23 [W] VAR14 FOR loop iterator '@{list}' is overridden
+var_syntax.robot:9:16:9:23 [W] VAR14 FOR loop iterator '@{list}' is overridden
+
+Found 6 issues.

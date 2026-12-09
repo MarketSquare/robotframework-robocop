@@ -12,7 +12,14 @@ from robocop.linter.utils import misc as utils
 if TYPE_CHECKING:
     from robot.parsing.model import File
     from robot.parsing.model.blocks import For, KeywordSection, TestCaseSection, VariableSection
-    from robot.parsing.model.statements import Arguments, KeywordCall, Var, Variable
+    from robot.parsing.model.statements import (
+        Arguments,
+        ExceptHeader,
+        InlineIfHeader,
+        KeywordCall,
+        Var,
+        Variable,
+    )
 
 
 class VariablesChecker(VisitorChecker):
@@ -22,6 +29,7 @@ class VariablesChecker(VisitorChecker):
     no_global_variable: variables.NoGlobalVariableRule
     no_suite_variable: variables.NoSuiteVariableRule
     no_test_variable: variables.NoTestVariableRule
+    overridden_iterator: variables.OverriddenIteratorRule
     set_keyword_with_type: typing.SetKeywordWithTypeRule
     missing_section_variable_type: typing.MissingSectionVariableTypeRule
     missing_keyword_variable_type: typing.MissingKeywordVariableTypeRule
@@ -46,11 +54,13 @@ class VariablesChecker(VisitorChecker):
         self.missing_body_variable_type: (
             typing.MissingKeywordVariableTypeRule | typing.MissingTestVariableTypeRule | None
         ) = None
+        self.for_iterators: list[list[variables.ForIterator]] = []
         super().__init__()
 
     def visit_File(self, node: File) -> None:  # noqa: N802
         self.check_empty_variable = True
         self.missing_body_variable_type = None
+        self.for_iterators = []
         self.detect_assignment_sign(node)
         self.generic_visit(node)
 
@@ -115,6 +125,8 @@ class VariablesChecker(VisitorChecker):
         if variable:
             self.check_body_variable_type(node, variable)
             self.check_var_assignment_sign(variable)
+            if self.for_iterators:
+                self.overridden_iterator.check(variable, self.for_iterators)
 
     def check_var_assignment_sign(self, variable: Token) -> None:
         if self.keyword_expected_sign_type is None:
@@ -140,6 +152,8 @@ class VariablesChecker(VisitorChecker):
         self.check_assignment_sign(node)
         for token in node.get_tokens(Token.ASSIGN):
             self.check_body_variable_type(node, token)
+            if self.for_iterators and not node.errors:
+                self.overridden_iterator.check(token, self.for_iterators)
         self.check_set_variable_keyword(node)
 
     def check_assignment_sign(self, node: KeywordCall) -> None:
@@ -156,6 +170,8 @@ class VariablesChecker(VisitorChecker):
         if keyword_name not in self.set_variable_keywords:
             return
         self.set_keyword_with_type.check(node)
+        if self.for_iterators and not node.errors:
+            self.overridden_iterator.check_set_variable_keyword(node, keyword_name, self.for_iterators)
         if keyword_name == "setglobalvariable":
             self.no_global_variable.check(keyword_token)
         elif keyword_name == "setsuitevariable":
@@ -163,9 +179,31 @@ class VariablesChecker(VisitorChecker):
         elif keyword_name in ("settestvariable", "settaskvariable"):
             self.no_test_variable.check(keyword_token)
 
+    def visit_InlineIfHeader(self, node: InlineIfHeader) -> None:  # noqa: N802
+        if self.for_iterators and not node.errors:
+            for token in node.get_tokens(Token.ASSIGN):
+                self.overridden_iterator.check(token, self.for_iterators)
+
+    def visit_ExceptHeader(self, node: ExceptHeader) -> None:  # noqa: N802
+        if self.for_iterators and not node.errors:
+            error_var = node.get_token(Token.VARIABLE)
+            if error_var:
+                self.overridden_iterator.check(error_var, self.for_iterators)
+
     def visit_Arguments(self, node: Arguments) -> None:  # noqa: N802
         self.missing_argument_type.check(node)
 
     def visit_For(self, node: For) -> None:  # noqa: N802
         self.missing_for_loop_variable_type.check(node)
+        if not self.overridden_iterator.enabled or getattr(node.header, "errors", None):
+            self.generic_visit(node)
+            return
+        iterators = self.overridden_iterator.extract_iterators(node)
+        if iterators:
+            self.for_iterators.append(iterators)
+        if self.for_iterators:
+            for token in node.header.get_tokens(Token.VARIABLE):
+                self.overridden_iterator.check(token, self.for_iterators)
         self.generic_visit(node)  # Continue to nested loops
+        if iterators:
+            self.for_iterators.pop()

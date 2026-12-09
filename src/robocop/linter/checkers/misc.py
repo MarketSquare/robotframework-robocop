@@ -44,6 +44,7 @@ class UnusedVariablesChecker(VisitorChecker):
             {}
         ]  # variables are list of scope-dictionaries, to support IF branches
         self.current_if_variables: list[dict[str, CachedVariable]] = []
+        self.try_branch_scopes: list[int] = []
         self.section_variables: dict[str, CachedVariable] = {}
         self.used_in_scope: list[set[str]] = []  # variables that were used in current FOR/WHILE loop
         self.ignore_overwriting = False  # temporarily ignore overwriting, e.g. in FOR loops
@@ -322,7 +323,8 @@ class UnusedVariablesChecker(VisitorChecker):
         self.variables.append({})
         for item in node.body:
             self.visit(item)
-        try_variables = self.variables.pop()
+        try_variables = self.variables[-1]
+        self.try_branch_scopes.append(len(self.variables) - 1)
         branch_variables = []
         try_branch = node.next
         while try_branch:
@@ -342,6 +344,8 @@ class UnusedVariablesChecker(VisitorChecker):
                 self.visit(item)
             branch_variables.append(self.variables.pop())
             try_branch = try_branch.next
+        self.try_branch_scopes.pop()
+        self.variables.pop()
         for branch in branch_variables:
             for name, variable in branch.items():
                 if variable.current_scopy_only:
@@ -413,7 +417,10 @@ class UnusedVariablesChecker(VisitorChecker):
                         variable_scope[normalized].name,
                     )
             else:  # check for attribute access like .lower() or .x
-                for variable_scope in self.variables[::-1]:
+                for index in range(len(self.variables) - 1, -1, -1):
+                    variable_scope = self.variables[index]
+                    if index in self.try_branch_scopes and normalized in variable_scope:
+                        continue
                     base_name = self.search_by_tokenize(normalized, variable_scope)
                     if base_name:
                         variable_scope[base_name[0]].is_used = True
@@ -489,7 +496,13 @@ class UnusedVariablesChecker(VisitorChecker):
     def variable_namespaces(self) -> Generator[dict[str, CachedVariable], None, None]:
         yield self.arguments
         yield self.section_variables
-        yield from self.variables[::-1]
+        for index in range(len(self.variables) - 1, -1, -1):
+            scope = self.variables[index]
+            if index in self.try_branch_scopes:
+                # A branch assignment shadows the TRY assignment on that path.
+                shadowed = set().union(*(inner.keys() for inner in self.variables[index + 1 :]))
+                scope = {name: variable for name, variable in scope.items() if name not in shadowed}
+            yield scope
 
     def _set_variable_as_used(self, normalized_name: str, variable_scope: dict[str, CachedVariable]) -> None:
         """If variable is found in variable_scope, set it as used."""

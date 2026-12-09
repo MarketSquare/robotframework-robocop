@@ -1,0 +1,4 @@
+try_branches.robot:47:9:47:18 [W] VAR02 Variable '${unused}' is assigned but not used
+try_branches.robot:56:9:56:17 [W] VAR02 Variable '${value}' is assigned but not used
+
+Found 2 issues.

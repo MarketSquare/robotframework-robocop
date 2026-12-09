@@ -42,6 +42,21 @@ class TestRuleAcceptance(RuleAcceptance):
             test_on_version=">=5",
         )
 
+    def test_try_branch_variable_usage(self):
+        self.check_rule(
+            src_files=["try_branches.robot"],
+            expected_file="expected_output_try_branches.txt",
+            issue_format="end_col",
+            test_on_version=">=5",
+        )
+
+    def test_try_branch_variable_usage_with_var(self):
+        self.check_rule(
+            src_files=["try_branches_var.robot"],
+            expected_file=None,
+            test_on_version=">=7",
+        )
+
     def test_groups(self):
         self.check_rule(
             src_files=["groups.robot"],

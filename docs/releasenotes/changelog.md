@@ -1,5 +1,12 @@
 # Release notes
 
+## [9.5.1](https://github.com/MarketSquare/robotframework-robocop/compare/v9.5.0...v9.5.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* track try variables in later branches ([#2009](https://github.com/MarketSquare/robotframework-robocop/issues/2009)) ([8f8cd6a](https://github.com/MarketSquare/robotframework-robocop/commit/8f8cd6a4c4ad276993bb93b9c89e793262e11338))
+
 ## [9.5.0](https://github.com/MarketSquare/robotframework-robocop/compare/v9.4.0...v9.5.0) (2026-11-28)
 
 

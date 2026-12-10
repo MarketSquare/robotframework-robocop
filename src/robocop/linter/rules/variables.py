@@ -814,6 +814,16 @@ class ForIterator:
         return len(items) <= len(self.items) and self.items[: len(items)] == items
 
 
+def _normalize_index_variables(index: str) -> str:
+    parts = []
+    while (match := search_variable(index, identifiers="$@&", ignore_errors=True)).base:
+        parts.append(match.before)
+        parts.append(f"{match.identifier}{{{utils.normalize_robot_name(match.base)}}}")
+        parts.extend(f"[{_normalize_index_variables(item)}]" for item in match.items)
+        index = match.after
+    return "".join(parts) + index
+
+
 def _parse_for_variable(
     value: str, *, allow_escaped: bool = False, strip_equals: bool = False
 ) -> tuple[str, tuple[str, ...]] | None:
@@ -828,11 +838,11 @@ def _parse_for_variable(
     match = search_variable(raw, identifiers="$@&", ignore_errors=True)
     if not match.base or match.before or match.after:
         return None
-    base = utils.remove_variable_type_conversion(match.base)
+    base = utils.remove_variable_type_conversion(match.base) if strip_equals and TYPE_SUPPORTED else match.base
     normalized = utils.normalize_robot_name(base)
     if not normalized:
         return None
-    return normalized, tuple(match.items)
+    return normalized, tuple(_normalize_index_variables(item) for item in match.items)
 
 
 class OverriddenIteratorRule(Rule):

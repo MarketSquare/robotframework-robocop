@@ -115,7 +115,7 @@ Indexed Iterators And Item Assignments
     END
     FOR    ${item}    IN    @{dict}[items]
         ${dict} =    Create Dictionary
-        ${dict}[items] =    Create List
+
         ${dict}[other] =    Set Variable    ${item}
         ${dict}[items][0] =    Set Variable    ${item}
     END

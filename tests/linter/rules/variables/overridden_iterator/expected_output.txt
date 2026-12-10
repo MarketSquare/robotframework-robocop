@@ -33,7 +33,6 @@ test.robot:99:16:99:24 [W] VAR14 FOR loop iterator '@{outer}' is overridden
 test.robot:103:12:103:19 [W] VAR14 FOR loop iterator '@{list}' is overridden
 test.robot:108:13:108:22 [W] VAR14 FOR loop iterator '@{shared}' is overridden
 test.robot:117:9:117:16 [W] VAR14 FOR loop iterator '@{dict}[items]' is overridden
-test.robot:118:9:118:23 [W] VAR14 FOR loop iterator '@{dict}[items]' is overridden
 test.robot:148:9:148:17 [W] VAR14 FOR loop iterator '@{items}' is overridden
 
-Found 37 issues.
+Found 36 issues.

@@ -1,0 +1,3 @@
+item_assignment.robot:4:9:4:23 [W] VAR14 FOR loop iterator '@{dict}[items]' is overridden
+
+Found 1 issue.

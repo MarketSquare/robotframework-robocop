@@ -1,0 +1,5 @@
+typed_variables.robot:4:9:4:22 [W] VAR14 FOR loop iterator '@{list}' is overridden
+typed_variables.robot:5:16:5:29 [W] VAR14 FOR loop iterator '@{list}' is overridden
+typed_variables.robot:7:12:7:24 [W] VAR14 FOR loop iterator '@{list}' is overridden
+
+Found 3 issues.

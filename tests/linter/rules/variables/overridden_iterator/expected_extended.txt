@@ -1,0 +1,41 @@
+extended.robot:4:9 VAR14 FOR loop iterator '@{list}' is overridden
+   |
+ 2 | Extended Output Check
+ 3 |     FOR    ${item}    IN    @{list}
+ 4 |         @{list}    Set Variable    stuff
+   |         ^^^^^^^ VAR14
+ 5 |         ${list} =    Set Variable    stuff
+ 6 |         Set Test Variable    \${list}    stuff
+   |
+
+extended.robot:5:9 VAR14 FOR loop iterator '@{list}' is overridden
+   |
+ 3 |     FOR    ${item}    IN    @{list}
+ 4 |         @{list}    Set Variable    stuff
+ 5 |         ${list} =    Set Variable    stuff
+   |         ^^^^^^^ VAR14
+ 6 |         Set Test Variable    \${list}    stuff
+ 7 |     END
+   |
+
+extended.robot:6:30 VAR14 FOR loop iterator '@{list}' is overridden
+   |
+ 4 |         @{list}    Set Variable    stuff
+ 5 |         ${list} =    Set Variable    stuff
+ 6 |         Set Test Variable    \${list}    stuff
+   |                              ^^^^^^^^ VAR14
+ 7 |     END
+ 8 |     FOR    ${list}    IN    @{list}
+   |
+
+extended.robot:8:12 VAR14 FOR loop iterator '@{list}' is overridden
+   |
+ 6 |         Set Test Variable    \${list}    stuff
+ 7 |     END
+ 8 |     FOR    ${list}    IN    @{list}
+   |            ^^^^^^^ VAR14
+ 9 |         Log    ${list}
+10 |     END
+   |
+
+Found 4 issues.

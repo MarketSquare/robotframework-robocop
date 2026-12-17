@@ -1,3 +1,4 @@
+from robocop import version_handling
 from robocop.linter.rules.variables import _parse_for_variable
 from robocop.version_handling import TYPE_SUPPORTED
 from tests.linter.utils import RuleAcceptance
@@ -45,6 +46,22 @@ class TestRuleAcceptance(RuleAcceptance):
             test_on_version=">=7.3",
         )
 
+    def test_typed_variables_pre_7_3(self):
+        self.check_rule(
+            src_files=["typed_variables_pre_7_3.robot"],
+            expected_file="expected_output_typed_pre_7_3.txt",
+            issue_format="end_col",
+            test_on_version="<7.3",
+        )
+
+    def test_typed_variables_without_type_support(self, monkeypatch):
+        monkeypatch.setattr(version_handling, "TYPE_SUPPORTED", False)
+        self.check_rule(
+            src_files=["typed_variables_pre_7_3.robot"],
+            expected_file="expected_output_typed_pre_7_3.txt",
+            issue_format="end_col",
+        )
+
     def test_disablers(self):
         self.check_rule(
             src_files=["disablers.robot"], expected_file="expected_output_disablers.txt", issue_format="end_col"
@@ -55,6 +72,10 @@ def test_variable_names_in_indexes_preserve_literal_keys():
     reference = _parse_for_variable("@{dict}[Prefix-${my_key}]")
     assert reference == _parse_for_variable("${DICT}[Prefix-${MY KEY}] =", strip_equals=True)
     assert reference != _parse_for_variable("${dict}[prefix-${my key}] =", strip_equals=True)
+    assert _parse_for_variable("@{dict}[${}${key}]") == _parse_for_variable("${dict}[${}${KEY}] =", strip_equals=True)
+    assert _parse_for_variable("@{dict}[${outer_${d}[Key]}]") != _parse_for_variable(
+        "${dict}[${outer_${d}[key]}] =", strip_equals=True
+    )
 
 
 def test_type_suffix_depends_on_assignment_context_and_version():
@@ -62,4 +83,7 @@ def test_type_suffix_depends_on_assignment_context_and_version():
     plain = _parse_for_variable("@{items}")
     assert literal != plain
     assert _parse_for_variable(r"\${items: list}", allow_escaped=True) == literal
-    assert _parse_for_variable("${items: list} =", strip_equals=True) == (plain if TYPE_SUPPORTED else literal)
+    assert _parse_for_variable("${items: list} =", strip_equals=True) == literal
+    assert _parse_for_variable("${items: list} =", strip_equals=True, strip_type=True) == (
+        plain if TYPE_SUPPORTED else literal
+    )

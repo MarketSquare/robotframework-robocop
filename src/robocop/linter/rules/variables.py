@@ -803,31 +803,62 @@ class ForIterator:
 
     raw_name: str
     normalized_base: str
-    items: tuple[str, ...]
+    normalized_items: tuple[str, ...]
 
-    def is_overridden_by(self, normalized_base: str, items: tuple[str, ...]) -> bool:
-        """Return whether assigning to ``(normalized_base, items)`` overrides this iterator."""
+    def is_overridden_by(self, normalized_base: str, normalized_items: tuple[str, ...]) -> bool:
+        """Return whether assigning to ``(normalized_base, normalized_items)`` overrides this iterator."""
         if normalized_base != self.normalized_base:
             return False
-        if not items:
+        if not normalized_items:
             return True
-        return len(items) <= len(self.items) and self.items[: len(items)] == items
+        return (
+            len(normalized_items) <= len(self.normalized_items)
+            and self.normalized_items[: len(normalized_items)] == normalized_items
+        )
 
 
-def _normalize_index_variables(index: str) -> str:
-    parts = []
-    while (match := search_variable(index, identifiers="$@&", ignore_errors=True)).base:
+def _normalize_variable_base(base: str) -> str:
+    """Normalize a Robot Framework variable base name while preserving literal nested index keys."""
+    parts: list[str] = []
+    remaining = base
+    while remaining:
+        match = search_variable(remaining, identifiers="$@&", ignore_errors=True)
+        if not match or match.base is None or match.identifier is None:
+            parts.append(utils.normalize_robot_name(remaining))
+            break
+        parts.append(utils.normalize_robot_name(match.before))
+        nested_base = _normalize_variable_base(match.base)
+        nested_items = "".join(f"[{_normalize_index_item(item)}]" for item in match.items)
+        parts.append(f"{match.identifier}{{{nested_base}}}{nested_items}")
+        remaining = match.after
+    return "".join(parts)
+
+
+def _normalize_index_item(item: str) -> str:
+    """Normalize variable references inside an index segment while preserving case-sensitive literal keys."""
+    parts: list[str] = []
+    remaining = item
+    while remaining:
+        match = search_variable(remaining, identifiers="$@&", ignore_errors=True)
+        if not match or match.base is None or match.identifier is None:
+            parts.append(remaining)
+            break
         parts.append(match.before)
-        parts.append(f"{match.identifier}{{{utils.normalize_robot_name(match.base)}}}")
-        parts.extend(f"[{_normalize_index_variables(item)}]" for item in match.items)
-        index = match.after
-    return "".join(parts) + index
+        normalized_base = _normalize_variable_base(match.base)
+        normalized_items = "".join(f"[{_normalize_index_item(sub)}]" for sub in match.items)
+        parts.append(f"{match.identifier}{{{normalized_base}}}{normalized_items}")
+        remaining = match.after
+    return "".join(parts)
 
 
 def _parse_for_variable(
-    value: str, *, allow_escaped: bool = False, strip_equals: bool = False
+    value: str,
+    *,
+    allow_escaped: bool = False,
+    strip_equals: bool = False,
+    strip_type: bool = False,
 ) -> tuple[str, tuple[str, ...]] | None:
-    """Parse a standalone Robot Framework variable into ``(normalized_base, items)``."""
+    """Parse a standalone Robot Framework variable into ``(normalized_base, normalized_items)``."""
     raw = value
     if allow_escaped:
         raw = raw.removeprefix("\\")
@@ -838,11 +869,12 @@ def _parse_for_variable(
     match = search_variable(raw, identifiers="$@&", ignore_errors=True)
     if not match.base or match.before or match.after:
         return None
-    base = utils.remove_variable_type_conversion(match.base) if strip_equals and TYPE_SUPPORTED else match.base
-    normalized = utils.normalize_robot_name(base)
+    base = utils.remove_variable_type_conversion(match.base) if strip_type and TYPE_SUPPORTED else match.base
+    normalized = _normalize_variable_base(base)
     if not normalized:
         return None
-    return normalized, tuple(_normalize_index_variables(item) for item in match.items)
+    normalized_items = tuple(_normalize_index_item(item) for item in match.items)
+    return normalized, normalized_items
 
 
 class OverriddenIteratorRule(Rule):
@@ -895,8 +927,10 @@ class OverriddenIteratorRule(Rule):
             parsed = _parse_for_variable(token.value)
             if parsed is None:
                 continue
-            normalized_base, items = parsed
-            iterators.append(ForIterator(raw_name=token.value, normalized_base=normalized_base, items=items))
+            normalized_base, normalized_items = parsed
+            iterators.append(
+                ForIterator(raw_name=token.value, normalized_base=normalized_base, normalized_items=normalized_items)
+            )
         return iterators
 
     def check(
@@ -905,17 +939,23 @@ class OverriddenIteratorRule(Rule):
         active_iterators: list[list[ForIterator]],
         *,
         allow_escaped: bool = False,
+        strip_type: bool = False,
     ) -> None:
         """Report if ``token`` assigns to a variable currently used as a FOR loop iterator."""
         if not self.enabled or not active_iterators:
             return
-        parsed = _parse_for_variable(token.value, allow_escaped=allow_escaped, strip_equals=not allow_escaped)
+        parsed = _parse_for_variable(
+            token.value,
+            allow_escaped=allow_escaped,
+            strip_equals=not allow_escaped,
+            strip_type=strip_type,
+        )
         if parsed is None:
             return
-        normalized_base, items = parsed
+        normalized_base, normalized_items = parsed
         for loop_iterators in reversed(active_iterators):
             for iterator in loop_iterators:
-                if iterator.is_overridden_by(normalized_base, items):
+                if iterator.is_overridden_by(normalized_base, normalized_items):
                     display = token.value if allow_escaped else utils.strip_equals_from_assignment(token.value)
                     self.report(
                         iterator=iterator.raw_name,

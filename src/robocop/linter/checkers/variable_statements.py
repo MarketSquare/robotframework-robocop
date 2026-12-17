@@ -126,7 +126,7 @@ class VariablesChecker(VisitorChecker):
             self.check_body_variable_type(node, variable)
             self.check_var_assignment_sign(variable)
             if self.for_iterators:
-                self.overridden_iterator.check(variable, self.for_iterators)
+                self.overridden_iterator.check(variable, self.for_iterators, strip_type=True)
 
     def check_var_assignment_sign(self, variable: Token) -> None:
         if self.keyword_expected_sign_type is None:
@@ -153,7 +153,7 @@ class VariablesChecker(VisitorChecker):
         for token in node.get_tokens(Token.ASSIGN):
             self.check_body_variable_type(node, token)
             if self.for_iterators and not node.errors:
-                self.overridden_iterator.check(token, self.for_iterators)
+                self.overridden_iterator.check(token, self.for_iterators, strip_type=True)
         self.check_set_variable_keyword(node)
 
     def check_assignment_sign(self, node: KeywordCall) -> None:
@@ -182,7 +182,7 @@ class VariablesChecker(VisitorChecker):
     def visit_InlineIfHeader(self, node: InlineIfHeader) -> None:  # noqa: N802
         if self.for_iterators and not node.errors:
             for token in node.get_tokens(Token.ASSIGN):
-                self.overridden_iterator.check(token, self.for_iterators)
+                self.overridden_iterator.check(token, self.for_iterators, strip_type=True)
 
     def visit_ExceptHeader(self, node: ExceptHeader) -> None:  # noqa: N802
         if self.for_iterators and not node.errors:
@@ -203,7 +203,7 @@ class VariablesChecker(VisitorChecker):
             self.for_iterators.append(iterators)
         if self.for_iterators:
             for token in node.header.get_tokens(Token.VARIABLE):
-                self.overridden_iterator.check(token, self.for_iterators)
+                self.overridden_iterator.check(token, self.for_iterators, strip_type=True)
         self.generic_visit(node)  # Continue to nested loops
         if iterators:
             self.for_iterators.pop()

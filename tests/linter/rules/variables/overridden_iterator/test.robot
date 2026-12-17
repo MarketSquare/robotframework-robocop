@@ -109,15 +109,23 @@ Nested Loops And Loop Variables
         END
     END
 
-Indexed Iterators And Item Assignments
-    FOR    ${item}    IN    @{list}
-        ${list}[0] =    Set Variable    ${item}
-    END
+Indexed Iterator With Ordinary Assignment
     FOR    ${item}    IN    @{dict}[items]
         ${dict} =    Create Dictionary
+    END
+    FOR    ${item}    IN    @{dict}[${key}]
+        ${dict} =    Create Dictionary
+    END
 
-        ${dict}[other] =    Set Variable    ${item}
-        ${dict}[items][0] =    Set Variable    ${item}
+Literal Type Suffix In Non Typed Contexts
+    FOR    ${x}    IN    @{items}
+        Set Local Variable    \${items: list}    other
+        Set Test Variable    ${items: list}    other
+        Set Suite Variable    $items: list    other
+    END
+    FOR    ${x}    IN    @{items: list}
+        ${items} =    Create List
+        Set Local Variable    \${items: list}    other
     END
 
 Valid Non Overriding Cases

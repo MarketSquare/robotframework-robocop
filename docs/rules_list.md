@@ -14089,6 +14089,76 @@ The rule has no automatic fix because choosing a replacement or moving code requ
         ]
         ```
 
+---
+
+### VAR14: overridden-iterator
+
+Added: `v9.6.0`
+
+Supported RF version `All`
+
+Fix availability: There is no automatic fix.
+
+**Message**:
+
+`FOR loop iterator '{iterator}' is overridden`
+
+**Documentation**:
+
+FOR loop iterator variable is overridden inside the loop.
+
+Overwriting a variable that is being iterated over in a ``FOR`` loop can lead to confusing behavior
+and subtle bugs. Robot Framework evaluates the loop values once before the loop starts, so reassigning
+the iterated variable inside the loop body does not change the remaining iterations and replaces the
+original value in the current scope.
+
+Incorrect code example:
+
+    *** Test Cases ***
+    Override iterator
+        FOR    ${item}    IN    @{list}
+            @{list}    Set Variable    stuff
+        END
+
+Correct code:
+
+    *** Test Cases ***
+    Use separate variable
+        FOR    ${item}    IN    @{list}
+            @{updated_list}    Set Variable    stuff
+        END
+
+The rule detects overriding through variable assignments, ``VAR`` statements,
+``Set Local/Test/Task/Suite/Global Variable`` keywords, inline ``IF`` assignments,
+``EXCEPT ... AS`` clauses, and loop variables of the same or nested ``FOR`` loops.
+Item assignments such as ``${list}[0] =    Set Variable    value`` are allowed unless they
+directly overwrite the indexed container being iterated over.
+
+**Parameters**:
+
+??? example "severity"
+
+    Rule severity (e = error, w = warning, i = info)
+
+    **Default value:** W
+
+    **Type:** severity
+
+    === ":octicons-command-palette-24: cli"
+
+        ``` bash
+        robocop check --configure overridden-iterator.severity=W
+        ```
+
+    === ":material-file-cog-outline: toml"
+
+        ``` toml
+        [tool.robocop.lint]
+        configure = [
+            "overridden-iterator.severity=W"
+        ]
+        ```
+
 ## Annotations
 
 Rules for typing and annotations.

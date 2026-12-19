@@ -1,0 +1,3 @@
+disablers.robot:6:9:6:16 [W] VAR14 FOR loop iterator '@{list}' is overridden
+
+Found 1 issue.

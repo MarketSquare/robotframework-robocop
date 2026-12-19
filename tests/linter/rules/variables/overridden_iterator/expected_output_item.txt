@@ -1,0 +1,15 @@
+item_assignment.robot:7:9:7:16 [W] VAR14 FOR loop iterator '@{dict}[items]' is overridden
+item_assignment.robot:8:9:8:23 [W] VAR14 FOR loop iterator '@{dict}[items]' is overridden
+item_assignment.robot:17:9:17:21 [W] VAR14 FOR loop iterator '@{dict}[Key]' is overridden
+item_assignment.robot:21:9:21:24 [W] VAR14 FOR loop iterator '@{dict}[my_key]' is overridden
+item_assignment.robot:26:9:26:24 [W] VAR14 FOR loop iterator '@{dict}[${key}]' is overridden
+item_assignment.robot:27:9:27:26 [W] VAR14 FOR loop iterator '@{dict}[${key}]' is overridden
+item_assignment.robot:32:9:32:27 [W] VAR14 FOR loop iterator '@{dict}[${my_var}]' is overridden
+item_assignment.robot:33:9:33:26 [W] VAR14 FOR loop iterator '@{dict}[${my_var}]' is overridden
+item_assignment.robot:36:9:36:41 [W] VAR14 FOR loop iterator '@{dict}[prefix_${my_var}_Suffix]' is overridden
+item_assignment.robot:41:9:41:24 [W] VAR14 FOR loop iterator '@{dict}[${key}][items]' is overridden
+item_assignment.robot:42:9:42:31 [W] VAR14 FOR loop iterator '@{dict}[${key}][items]' is overridden
+item_assignment.robot:47:9:47:35 [W] VAR14 FOR loop iterator '@{dict}[${keys}[${idx}]]' is overridden
+item_assignment.robot:50:9:50:30 [W] VAR14 FOR loop iterator '@{dict}[${keys}[Key]]' is overridden
+
+Found 13 issues.

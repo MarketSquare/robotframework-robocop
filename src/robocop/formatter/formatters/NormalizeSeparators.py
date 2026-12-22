@@ -116,8 +116,9 @@ class NormalizeSeparators(Formatter):
 
     @skip_if_disabled
     def visit_Documentation(self, doc: Documentation) -> Documentation:  # noqa: N802
-        if self.skip.documentation or self.flatten_lines:
-            has_pipes = doc.tokens[0].value.startswith("|")
+        has_pipes = self.has_pipes(doc)
+        # pipes are not separators anymore when the rest of the file uses spaces
+        if not has_pipes and (self.skip.documentation or self.flatten_lines):
             return self.handle_spaces(doc, has_pipes, only_indent=True)
         return self.visit_Statement(doc)
 
@@ -130,7 +131,7 @@ class NormalizeSeparators(Formatter):
     def visit_Comment(self, node: Comment) -> Comment:  # noqa: N802
         if self.skip.comment(node):
             return node
-        has_pipes = node.tokens[0].value.startswith("|")
+        has_pipes = self.has_pipes(node)
         return self.handle_spaces(node, has_pipes)
 
     def is_keyword_inside_inline_if(self, node: Statement) -> bool:
@@ -140,10 +141,15 @@ class NormalizeSeparators(Formatter):
     def visit_Statement(self, statement: Statement | None) -> Statement | None:  # noqa: N802
         if statement is None:  # can it be None?
             return None
-        has_pipes = statement.tokens[0].value.startswith("|")
+        has_pipes = self.has_pipes(statement)
         if not self.is_inline and (has_pipes or not self.flatten_lines):
             return self.handle_spaces(statement, has_pipes)
         return self.handle_spaces_and_flatten_lines(statement)
+
+    @staticmethod
+    def has_pipes(statement: Statement) -> bool:
+        """Check if any line of the statement uses pipes."""
+        return any(token.type == Token.SEPARATOR and "|" in token.value for token in statement.tokens)
 
     @staticmethod
     def has_trailing_sep(tokens: list[Token]) -> bool:

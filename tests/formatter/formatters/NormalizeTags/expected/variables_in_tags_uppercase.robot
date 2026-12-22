@@ -10,3 +10,7 @@ No tags
 Tags
     [Tags]    SIMPLE    WITH ${VAR}    ${tag}    ${tag} AFTER
     One Tag Keyword
+
+Multiple variables in one tag
+    [Tags]    ${Browser}-${Version}    ENV ${Env} BUILD ${Build} NIGHTLY    ${First}${Second}
+    One Tag Keyword

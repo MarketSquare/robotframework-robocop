@@ -80,18 +80,15 @@ class NormalizeTags(Formatter):
         return self.normalize_tags_tokens_ignore_formatting(node, indent)
 
     def format_with_case_function(self, string: str) -> str:
+        case_function = self.CASE_FUNCTIONS[self.case_function]
         if "{" not in string:
-            return self.CASE_FUNCTIONS[self.case_function](string)
+            return case_function(string)
         tag = ""
-        var_found = False
+        remaining = string
         for match in VariableMatches(string, ignore_errors=True):
-            var_found = True
-            tag += self.CASE_FUNCTIONS[self.case_function](match.before)
-            tag += match.match
-            tag += self.CASE_FUNCTIONS[self.case_function](match.after)
-        if var_found:
-            return tag
-        return self.CASE_FUNCTIONS[self.case_function](string)
+            tag += case_function(match.before) + match.match
+            remaining = match.after
+        return tag + case_function(remaining)
 
     def normalize_tags_tokens_preserve_formatting(self, node: Statement) -> Statement:
         if not self.normalize_case:

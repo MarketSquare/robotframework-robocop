@@ -27,6 +27,11 @@
 | Another Test |
 |    | Log Many | Non-ASCII: ääöö§§ | ${CURDIR} |
 
+| Settings In The First Line | [Documentation] | This is a documentation |
+|    | No Operation |
+
+| Step In The First Line | No Operation |
+
 | *** Keyword *** |
 |    My Keyword |
 |    | [Documentation] | Documentation | # Comment for doc |

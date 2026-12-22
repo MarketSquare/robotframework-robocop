@@ -58,6 +58,9 @@ class TestReplaceWithVAR(FormatterAcceptanceTest):
     def test_item_access(self):
         self.compare(source="item_access.robot", not_modified=True)
 
+    def test_list_and_dict_keep_their_type(self):
+        self.compare(source="list_and_dict.robot")
+
     @pytest.mark.parametrize(
         ("keyword_call", "expected_comment"),
         [

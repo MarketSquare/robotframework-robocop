@@ -32,6 +32,12 @@
 
 | Step In The First Line | No Operation |
 
+Pipes Only In Continuation
+    [Documentation]    This is a documentation
+|    | ... | in two lines |
+    My TC Step 1    my step arg
+|    | ... | second arg |
+
 | *** Keyword *** |
 |    My Keyword |
 |    | [Documentation] | Documentation | # Comment for doc |

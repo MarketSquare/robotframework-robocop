@@ -148,9 +148,8 @@ class NormalizeSeparators(Formatter):
 
     @staticmethod
     def has_pipes(statement: Statement) -> bool:
-        """Check if the statement uses pipes. The first one isn't at the start if the line begins with a test name."""
-        first_token = statement.tokens[0]
-        return bool(first_token.type == Token.SEPARATOR and "|" in first_token.value)
+        """Check if any line of the statement uses pipes."""
+        return any(token.type == Token.SEPARATOR and "|" in token.value for token in statement.tokens)
 
     @staticmethod
     def has_trailing_sep(tokens: list[Token]) -> bool:

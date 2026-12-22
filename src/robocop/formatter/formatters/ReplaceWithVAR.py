@@ -268,7 +268,8 @@ class ReplaceWithVAR(Formatter):
             values = [arg.value for arg in args[1:]]
             if kw_name == self.SUPPORTS_CHILDREN_ARG and any(value.startswith("children=") for value in values):
                 return None
-            if len(values) > 1:
+            # several values can't be set to a scalar, but @{list} and &{dict} already have the right type
+            if len(values) > 1 and var_name.startswith("$"):
                 if all("=" in value for value in values):
                     var_name = "&" + var_name[1:]
                 else:

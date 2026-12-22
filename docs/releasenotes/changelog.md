@@ -1,5 +1,17 @@
 # Release notes
 
+## [9.6.0](https://github.com/MarketSquare/robotframework-robocop/compare/v9.5.1...v9.6.0) (2026-12-22)
+
+
+### Features
+
+* add overridden-iterator rule ([#2011](https://github.com/MarketSquare/robotframework-robocop/issues/2011)) ([7c58d80](https://github.com/MarketSquare/robotframework-robocop/commit/7c58d80807f4401d47e183b3cd72726d29202841))
+
+
+### Bug Fixes
+
+* don't repeat the condition of inline IFs in AlignTemplatedTestCases ([#2015](https://github.com/MarketSquare/robotframework-robocop/issues/2015)) ([8221b41](https://github.com/MarketSquare/robotframework-robocop/commit/8221b419387dfddb97516c47b07afd364183e256))
+
 ## [9.5.1](https://github.com/MarketSquare/robotframework-robocop/compare/v9.5.0...v9.5.1) (2026-12-09)
 
 

@@ -83,6 +83,19 @@ your consent:
         END
     ```
 
+## IF, ELSE IF and ELSE in the arguments
+
+Robot Framework splits an inline IF on every ``IF``, ``ELSE IF`` and ``ELSE``, also when they belong to the keyword that
+is called. IF blocks with such a keyword are not replaced:
+
+```robotframework
+*** Keywords ***
+Keyword
+    IF    $condition
+        Run Keyword If    $other    Keyword    ELSE    Other Keyword
+    END
+```
+
 ## Line length
 
 Inline IF will be only used if resulting IF will be shorter than ``line_length`` parameter (default value is ``80``).

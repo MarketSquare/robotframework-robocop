@@ -30,3 +30,11 @@ IF With Assign
     ELSE
         ${assign}    Keyword2
     END
+
+IF With ELSE In Arguments Not Reported
+    IF    $condition
+        Run Keyword If    $other    Log    1    ELSE    Log    2
+    END
+    IF    $condition
+        Run Keyword If    $a    Log    1    ELSE IF    $b    Log    2
+    END

@@ -16,6 +16,13 @@ class TestNormalizeSeparators(FormatterAcceptanceTest):
     def test_pipes(self):
         self.compare(source="pipes.robot")
 
+    def test_pipes_in_documentation(self):
+        self.compare(
+            source="pipes.robot",
+            expected="pipes_documentation.robot",
+            configure=[f"{self.FORMATTER_NAME}.skip_documentation=False"],
+        )
+
     @pytest.mark.parametrize(
         "skip_sections",
         ["all", "testcases,keywords", "settings,variables,testcases", ""],

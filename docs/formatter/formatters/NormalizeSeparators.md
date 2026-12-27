@@ -305,8 +305,9 @@ It is possible to use the following arguments to skip formatting of the code:
 - [skip skip keyword call pattern](../skip_formatting.md#skip-the-keyword-call-pattern)
 - [skip sections](../skip_formatting.md#skip-sections)
 
-Documentation is not formatted by default, unless it uses pipes. To enable formatting the separators inside
-documentation, set ``skip_documentation`` to ``False``:
+Documentation is not formatted by default. If it uses pipes, it also keeps them, unless the first step or setting is
+in the same line as the name of the test or keyword. To enable formatting the separators inside documentation,
+set ``skip_documentation`` to ``False``:
 
 === ":octicons-command-palette-24: cli"
 

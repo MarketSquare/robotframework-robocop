@@ -31,6 +31,7 @@
 |    | No Operation |
 
 | Step In The First Line | No Operation |
+|    | [Documentation] | This is a documentation |
 
 Pipes Only In Continuation
     [Documentation]    This is a documentation

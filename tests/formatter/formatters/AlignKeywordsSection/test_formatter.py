@@ -106,6 +106,9 @@ class TestAlignKeywordsSection(FormatterAcceptanceTest):
             configure=configure,
         )
 
+    def test_documentation_with_pipes(self):
+        self.compare(source="pipes.robot", select=["NormalizeSeparators"])
+
     def test_skip_keyword_name(self):
         configure = [
             f"{self.FORMATTER_NAME}.skip_keyword_call=should_not_be_none",

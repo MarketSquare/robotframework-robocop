@@ -24,4 +24,5 @@ Set Variable
     Log Many    ${LOCAL}    ${LOCAL2}    ${LOCAL3}    ${local4}    @{LOCAL_LIST}    ${LOCAL_DICT}
     Set Local Variable    $local_list
     Set Local Variable    ${local2}
-    Log Many    ${LOCAL}    ${local2}    ${LOCAL3}    ${local4}    @{local_list}    ${LOCAL_DICT}
+    Set Local Variable    \${local3}
+    Log Many    ${LOCAL}    ${local2}    ${local3}    ${local4}    @{local_list}    ${LOCAL_DICT}

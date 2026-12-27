@@ -21,3 +21,6 @@ class TestRuleAcceptance(RuleAcceptance):
             expected_file="expected_output_metadata.txt",
             test_on_version=">=7.5",
         )
+
+    def test_fix(self):
+        self.check_rule_fix(src_files=["test.robot"])

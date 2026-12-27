@@ -34,3 +34,4 @@ test.robot:44:5 ORD02 'KEYWORD' is in wrong place of Keyword. Recommended order 
     |
 
 Found 4 issues.
+4 fixable with the '--fix' option.

@@ -106,8 +106,13 @@ class TestAlignKeywordsSection(FormatterAcceptanceTest):
             configure=configure,
         )
 
-    def test_documentation_with_pipes(self):
-        self.compare(source="pipes.robot", select=["NormalizeSeparators"])
+    @pytest.mark.parametrize("skip_documentation", [True, False])
+    def test_documentation_with_pipes(self, skip_documentation):
+        self.compare(
+            source="pipes.robot",
+            configure=[f"{self.FORMATTER_NAME}.skip_documentation={skip_documentation}"],
+            select=["NormalizeSeparators"],
+        )
 
     def test_skip_keyword_name(self):
         configure = [

@@ -111,7 +111,7 @@ class AlignSettingsSection(Formatter):
         return node
 
     def is_node_skip(self, node: Statement) -> bool:
-        return isinstance(node, Documentation) and self.skip.documentation
+        return isinstance(node, Documentation) and (self.skip.documentation or misc.has_pipes(node))
 
     def should_indent_arguments(self, statement: list[list[Token]]) -> tuple[bool, bool]:
         statement_type = statement[0][0].type

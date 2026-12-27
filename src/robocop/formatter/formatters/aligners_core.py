@@ -203,7 +203,7 @@ class AlignKeywordsTestsSection(Formatter):
 
     @skip_if_disabled
     def visit_Documentation(self, node: Documentation) -> Documentation:  # noqa: N802
-        if self.skip.documentation:
+        if self.skip.documentation or misc.has_pipes(node):
             return node
         # For every line:
         # {indent}...{aligned separator}{leave rest alone}

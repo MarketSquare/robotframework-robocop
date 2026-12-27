@@ -84,6 +84,11 @@ def tokens_by_lines(node: Statement) -> Generator[list[Token], None, None]:
         yield [token for token in line if token.type not in (Token.SEPARATOR, Token.EOS)]
 
 
+def has_pipes(node: Statement) -> bool:
+    """Check if any line of the statement uses pipes as separators."""
+    return any(token.type == Token.SEPARATOR and "|" in token.value for token in node.tokens)
+
+
 def left_align(node: Statement) -> Statement:
     """Remove leading separator token"""
     tokens = list(node.tokens)

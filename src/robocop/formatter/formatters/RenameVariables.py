@@ -410,7 +410,7 @@ class RenameVariables(Formatter):
             return
         first_arg = node.get_token(Token.ARGUMENT)
         if first_arg:
-            self.variables_scope.add_local(first_arg.value)
+            self.variables_scope.add_local(resolve_var_name(first_arg.value))
 
     def uppercase_global_name_in_set_variable(self, node: KeywordCall) -> None:
         if not is_set_global_variable(node.keyword):

@@ -10,6 +10,7 @@ from robot.api.parsing import (
     End,
     ForHeader,
     IfHeader,
+    InlineIfHeader,
     ModelVisitor,
     Template,
     Token,
@@ -69,6 +70,10 @@ def should_split(node: TestCase, mode: str) -> bool:
     if mode == SPLIT_ON_SETTINGS:
         return any(is_setting(statement) for statement in node.body)
     return False
+
+
+def is_inline_if(node: If) -> bool:
+    return isinstance(node.header, InlineIfHeader)
 
 
 class AlignTemplatedTestCases(Formatter):
@@ -152,6 +157,8 @@ class AlignTemplatedTestCases(Formatter):
         return self.generic_visit(node)
 
     def visit_If(self, node: If) -> If:  # noqa: N802
+        if is_inline_if(node):
+            return node
         self.indent += 1
         self.generic_visit(node)
         self.indent -= 1
@@ -319,6 +326,11 @@ class ColumnWidthCounter(ModelVisitor):  # type: ignore[misc]
                 return
         self.split_current_test = should_split(node, self.args_with_test)
         self.generic_visit(node)
+
+    def visit_If(self, node: If) -> None:  # noqa: N802
+        # Inline IFs are not aligned, so they don't count towards the column widths.
+        if not is_inline_if(node):
+            self.generic_visit(node)
 
     @skip_if_disabled
     def visit_Statement(self, statement: Statement) -> None:  # noqa: N802

@@ -17,6 +17,7 @@ class TestAlignTemplatedTestCases(FormatterAcceptanceTest):
             "templated_for_loops_and_without.robot",
             "templated_for_loops_header_cols.robot",
             "empty_line.robot",
+            "inline_if.robot",
         ],
     )
     def test_formatter(self, source):

@@ -296,7 +296,11 @@ class KeywordUsageChecker(ProjectChecker):
                 return _same_owner_name(context, _unique(matches))
             if search_order:
                 return []
-            return _same_priority(_unique(direct), keyword_usage.location.source)
+            unique = _unique(direct)
+            ambiguous = _same_priority(unique, keyword_usage.location.source)
+            if ambiguous and _resolved_by_importing_suite(context, keyword_usage, keyword_usage.location.source):
+                return []
+            return ambiguous
         return []
 
 
@@ -352,6 +356,31 @@ def _unique(definitions: list[KeywordDefinition]) -> list[KeywordDefinition]:
         seen.add(key)
         unique.append(definition)
     return unique
+
+
+def _resolved_by_importing_suite(
+    context: ProjectContext, keyword_usage: KeywordUsage, source: Path
+) -> bool:
+    """
+    Return ``True`` if every suite running the call has its own definition of the keyword.
+
+    Robot Framework resolves a keyword call made inside a resource file in the namespace of the suite that runs it,
+    and the suite file is searched before the resources. When each importing suite defines the keyword itself, the
+    call is unambiguous wherever it runs, even if several resources provide the same name.
+
+    Returns:
+        ``True`` if all suites importing the file with the call define the keyword themselves.
+
+    """
+    suites = context.importing_suites(source)
+    if not suites:
+        return False
+    names = keyword_usage.names_to_check()
+    for suite in suites:
+        definitions = suite.keywords
+        if not any(definition.matches(name) for name in names for definition in definitions):
+            return False
+    return True
 
 
 def _same_priority(definitions: list[KeywordDefinition], source: Path) -> list[KeywordDefinition]:

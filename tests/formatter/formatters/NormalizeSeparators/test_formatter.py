@@ -76,6 +76,9 @@ class TestNormalizeSeparators(FormatterAcceptanceTest):
             test_on_version=">=5",
         )
 
+    def test_multiline_inline_if(self):
+        self.compare(source="multiline_inline_if.robot", test_on_version=">=5")
+
     def test_skip_keyword_call(self):
         self.compare(
             source="test.robot",

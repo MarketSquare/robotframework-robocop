@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from robot.api.parsing import Comment, Token
+from robot.api.parsing import Comment, If, Token
 
 try:
     from robot.api.parsing import InlineIfHeader, ReturnStatement
@@ -15,7 +15,7 @@ from robocop.formatter.formatters import Formatter
 from robocop.formatter.utils import misc
 
 if TYPE_CHECKING:
-    from robot.parsing.model.blocks import File, For, If, Keyword, Section, TestCase, Try, While
+    from robot.parsing.model.blocks import File, For, Keyword, Section, TestCase, Try, While
     from robot.parsing.model.statements import Documentation, KeywordCall, Statement
 
 
@@ -50,6 +50,7 @@ class NormalizeSeparators(Formatter):
         self.indent = 0
         self.flatten_lines = flatten_lines
         self.is_inline = False
+        self.inline_if_comments: list[Token] = []
         self.is_step_in_name_line = False
         self.align_new_line = align_new_line
         self._allowed_line_length: int | None = None  # we can only retrieve it after all formatters are initialized
@@ -116,10 +117,27 @@ class NormalizeSeparators(Formatter):
         self.indent -= 1
         if node.orelse:
             self.visit_If(node.orelse)
+        elif self.inline_if_comments:
+            self.add_comments_to_inline_if(node)
         if node.end:
             self.visit_Statement(node.end)
         self.is_inline = False
         return node
+
+    def add_comments_to_inline_if(self, last_branch: If) -> None:
+        """Move comments from the middle of the flattened inline IF to its end, before the comments that are there."""
+        statement = last_branch
+        while isinstance(statement, If):  # nested inline IF is not valid, but it can be parsed
+            statement = statement.orelse or (statement.body[-1] if statement.body else statement.header)
+        tokens = list(statement.tokens)
+        index = next((i for i, token in enumerate(tokens) if token.type in (Token.COMMENT, Token.EOL)), len(tokens))
+        separator, *comments = misc.join_comments(self.inline_if_comments)
+        if any(token.type == Token.COMMENT for token in tokens[index : index + 1]):
+            tokens[index:index] = [*comments, separator]
+        else:
+            tokens[index:index] = [separator, *comments]
+        statement.tokens = tokens
+        self.inline_if_comments = []
 
     @skip_if_disabled
     def visit_Documentation(self, doc: Documentation) -> Documentation:  # noqa: N802
@@ -162,7 +180,9 @@ class NormalizeSeparators(Formatter):
 
     def handle_spaces_and_flatten_lines(self, statement: Statement) -> Statement:
         """Normalize separators and flatten multiline statements to one line."""
-        add_eol, prev_sep = False, False
+        prev_sep = False
+        # branch of the inline IF can be continued in the next line, which starts with the next branch
+        add_eol = statement.tokens[-1].type == Token.EOL
         add_indent = not self.is_keyword_inside_inline_if(statement)
         new_tokens: list[Token] = []
         comments: list[Token] = []
@@ -175,10 +195,7 @@ class NormalizeSeparators(Formatter):
                     token.value = self.formatting_config.indent * self.indent
                 else:
                     token.value = self.formatting_config.separator
-            elif token.type == Token.EOL:
-                add_eol = True
-                continue
-            elif token.type == Token.CONTINUATION:
+            elif token.type in (Token.EOL, Token.CONTINUATION):
                 continue
             elif token.type == Token.COMMENT:
                 comments.append(token)
@@ -189,7 +206,9 @@ class NormalizeSeparators(Formatter):
             add_indent = False
         if not self.is_inline and self.has_trailing_sep(new_tokens):
             new_tokens.pop()
-        if comments:
+        if comments and self.is_inline and not add_eol:
+            self.inline_if_comments.extend(comments)
+        elif comments:
             joined_comments = misc.join_comments(comments)
             if self.has_trailing_sep(new_tokens):
                 joined_comments = joined_comments[1:]

@@ -136,10 +136,9 @@ class NormalizeNewLines(Formatter):
 
     def visit_Statement(self, node: Statement) -> Statement:  # noqa: N802
         tokens: list[Token] = []
-        cont = node.get_token(Token.CONTINUATION)
         for index, line in enumerate(node.lines):
             # the first line is never empty: in an inline IF it can hold the end of line of the previous statement
-            if index and cont and all(token.type in self.WHITESPACE_TOKENS for token in line):
+            if index and all(token.type in self.WHITESPACE_TOKENS for token in line):
                 continue
             if line[-1].type == Token.EOL:
                 line[-1].value = "\n"

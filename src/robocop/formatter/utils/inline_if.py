@@ -10,6 +10,7 @@ from itertools import chain
 from typing import TYPE_CHECKING
 
 from robot.api.parsing import Comment, ElseHeader, ElseIfHeader, End, If, IfHeader, KeywordCall, Token
+from robot.utils import normalize_whitespace
 
 try:
     from robot.api.parsing import Break, Continue, InlineIfHeader, ReturnStatement
@@ -20,6 +21,10 @@ from robocop.formatter.utils import misc
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+    from robot.parsing.model.statements import Statement
+
+INLINE_IF_MARKERS = frozenset({"IF", "ELSE IF", "ELSE"})
 
 
 class InlineIfConverter:
@@ -47,9 +52,21 @@ class InlineIfConverter:
             or not isinstance(node.body[0], (KeywordCall, ReturnStatement, Break, Continue))
         ):
             return False
+        if self.contains_if_marker(node.body[0]):
+            return False
         if node.orelse:
             return self.should_format(node.orelse)
         return True
+
+    @staticmethod
+    def contains_if_marker(statement: Statement) -> bool:
+        """
+        Check whether any value in the statement would be read as part of the inline IF.
+
+        Robot Framework splits inline IF on every IF, ELSE IF and ELSE, also when it belongs to the called keyword,
+        for example ``Run Keyword If    ${condition}    Keyword    ELSE    Other Keyword``.
+        """
+        return any(normalize_whitespace(token.value) in INLINE_IF_MARKERS for token in statement.data_tokens)
 
     @staticmethod
     def if_to_branches(if_block: If | None) -> Generator[If, None, None]:

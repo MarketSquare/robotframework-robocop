@@ -9,3 +9,4 @@ Variables with item access should be ignored
     ${list}[2:3] =     Create List      third
     ${container.item}    ${container.item2}    Set Variable    4    5
     ${var}    ${container.item2}    Set Variable    4    5
+    ${dict}[a]    IF    ${condition}    Set Variable    0

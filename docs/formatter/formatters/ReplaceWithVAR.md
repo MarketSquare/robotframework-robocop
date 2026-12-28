@@ -139,3 +139,28 @@ to reflect the type of the variable. ``Create List`` keywords can be ignored by 
         END
         ${var}    Set Variable If    ${condition}    @{items}  # ignored
     ```
+
+## Inline IF
+
+Inline ``IF`` with the keywords that can be replaced is converted to an ``IF`` block. Robot Framework sets the assigned
+variables to ``${None}`` (or to an empty list or dictionary) if no branch is run, so a missing ``ELSE`` branch is added.
+
+=== "Before"
+
+    ```robotframework
+    *** Keywords ***
+    Custom Keyword
+        ${var}    IF    ${condition}    Set Variable    value
+    ```
+
+=== "After"
+
+    ```robotframework
+    *** Keywords ***
+    Custom Keyword
+        IF    ${condition}
+            VAR    ${var}    value
+        ELSE
+            VAR    ${var}    ${None}
+        END
+    ```

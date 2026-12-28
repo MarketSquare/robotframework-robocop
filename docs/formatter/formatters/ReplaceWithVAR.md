@@ -101,6 +101,11 @@ to reflect the type of the variable. ``Create Dictionary`` keywords can be ignor
 to reflect the type of the variable. ``Create List`` keywords can be ignored by setting
 ``replace_create_list`` parameter to ``False``.
 
+## Set Variable
+
+``Set Variable`` keyword will be replaced with VAR. A list assigned to a scalar variable
+(``${copy}    Set Variable    @{items}``) is ignored, since ``VAR`` would join the items into a single string.
+
 ## Set Variable If
 
 ``Set Variable If`` keyword will be replaced with IF and VAR. If value in ELSE branch is not set, implicit

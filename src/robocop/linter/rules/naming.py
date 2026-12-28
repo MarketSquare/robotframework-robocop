@@ -119,11 +119,26 @@ def capitalize_keyword_name(keyword_name: str, *, first_word_only: bool) -> str:
 
 
 def replace_underscores_with_spaces(name: str) -> str:
-    """Replace underscores with spaces, leaving embedded variables such as ``${name}`` untouched."""
+    """
+    Replace underscores with spaces, leaving embedded variables such as ``${name}`` untouched.
+
+    Whitespace around the underscores is collapsed too: two spaces would be read as a cell separator, so
+    ``No_ Operation`` has to become ``No Operation`` and not ``No  Operation``.
+    """
     return "".join(
-        part if part_type == StringPart.MASKED else re.sub(r"_+", " ", part)
+        part if part_type == StringPart.MASKED else re.sub(r"[ \t]*_+[ \t]*", " ", part)
         for part, part_type in map_string_to_mask(name)
     ).strip()
+
+
+def _masked_before(name: str, start: int) -> bool:
+    """Return ``True`` when a masked span such as ``${...}`` starts before ``start``."""
+    position = 0
+    for part, part_type in map_string_to_mask(name):
+        if part_type == StringPart.MASKED and position < start:
+            return True
+        position += len(part)
+    return False
 
 
 def keyword_name_start(keyword_name: str) -> int:
@@ -445,8 +460,11 @@ class UnderscoreInKeywordNameRule(FixableRule):
 
         Keyword Without Underscores
 
-    The underscores can be replaced with spaces automatically with the ``--fix`` option. The keyword definition and
-    every call to it in the file are reported, so run the fix on the whole project when other files call the keyword.
+    The underscores can be replaced with spaces automatically with the ``--fix-unsafe`` option. The fix is unsafe
+    because a call it rewrites can also be a call to a keyword with embedded arguments, where the changed text becomes
+    the argument; telling them apart needs the project namespace, which the linter does not load here. The keyword
+    definition and every call to it in the file are reported, so run the fix on the whole project when other files
+    call the keyword.
 
     """
 
@@ -482,14 +500,24 @@ class UnderscoreInKeywordNameRule(FixableRule):
         if line[diag.range.start.character - 1 : diag.range.end.character - 1] != keyword_name:
             return None
         start = 0 if diag.reported_arguments.get("is_keyword_definition") else keyword_name_start(keyword_name)
+        if _masked_before(keyword_name, start):
+            # a dot inside an embedded variable is not a library prefix separator
+            return None
         new_name = keyword_name[:start] + replace_underscores_with_spaces(keyword_name[start:])
         if new_name == keyword_name:
+            return None
+        new_keyword = new_name[start:].strip()
+        if not new_keyword:
+            # an underscore-only name would be deleted rather than renamed
+            return None
+        if new_keyword.lower() in RESERVED_WORDS:
+            # the rewritten name would parse as a control-flow header instead of a keyword
             return None
         edit = TextEdit.replace_at_range(self.rule_id, self.name, diag.range, new_name)
         return Fix(
             edits=[edit],
             message=f"Rename '{keyword_name}' to '{new_name}'",
-            applicability=FixApplicability.SAFE,
+            applicability=FixApplicability.UNSAFE,
         )
 
 

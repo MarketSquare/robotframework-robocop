@@ -61,6 +61,9 @@ class TestReplaceWithVAR(FormatterAcceptanceTest):
     def test_list_and_dict_keep_their_type(self):
         self.compare(source="list_and_dict.robot")
 
+    def test_comments_with_multiple_variables(self):
+        self.compare(source="multiple_variables_comments.robot")
+
     @pytest.mark.parametrize(
         ("keyword_call", "expected_comment"),
         [

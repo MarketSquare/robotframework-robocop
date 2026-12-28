@@ -125,7 +125,7 @@ class ReplaceWithVAR(Formatter):
                     branch_statement = self.SET_KW[kw_name](branch_statement, kw_name, block_indent, node.assign)
                     if branch_statement is None:
                         return node
-                    self.restore_comments(branch_statement, comments, block_indent)
+                    branch_statement = self.restore_comments(branch_statement, comments, block_indent)
                     modified = True
                 else:
                     if node.assign:
@@ -147,9 +147,9 @@ class ReplaceWithVAR(Formatter):
                     header = ElseHeader.from_params(indent=indent)
             else:
                 header = IfHeader.from_params(condition=source_node.header.condition, indent=indent)
-            if not isinstance(branch_statement, list):
+            if not isinstance(branch_statement, (list, tuple)):
                 branch_statement = [branch_statement]
-            if_node = If(header=header, body=branch_statement)
+            if_node = If(header=header, body=list(branch_statement))
             if head:
                 tail.orelse = if_node  # type: ignore[union-attr]
             else:
@@ -179,7 +179,8 @@ class ReplaceWithVAR(Formatter):
     ) -> If | Var | list[Var] | tuple[Comment, If] | tuple[Comment, Var] | tuple[Comment, ...]:
         if not comments:
             return node
-        if len(comments) == 1:
+        nodes = node if isinstance(node, list) else [node]  # list of VARs if there are several variables
+        if len(comments) == 1 and len(nodes) == 1:
             # insert comment between last data token and EOL
             if hasattr(node, "header"):  # i.e. from Set Variable If -> IF
                 node.header.tokens = [
@@ -194,7 +195,7 @@ class ReplaceWithVAR(Formatter):
         comment_nodes = [
             Comment.from_params(comment=comment, indent=indent) for comment in self.merge_comment_values(comments)
         ]
-        return *comment_nodes, node
+        return *comment_nodes, *nodes
 
     @staticmethod
     def merge_comment_values(comments: list[Token]) -> list[str]:

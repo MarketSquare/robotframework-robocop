@@ -22,7 +22,7 @@ class TestInlineIf(FormatterAcceptanceTest):
         )
 
     def test_if_markers_in_arguments(self):
-        self.compare(source="if_markers_in_arguments.robot")
+        self.compare(source="if_markers_in_arguments.robot", configure=[f"{self.FORMATTER_NAME}.line_length=120"])
 
     def test_disablers(self):
         self.compare(source="test_disablers.robot")

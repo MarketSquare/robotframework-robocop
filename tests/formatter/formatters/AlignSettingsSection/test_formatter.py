@@ -54,6 +54,17 @@ class TestAlignSettingsSection(FormatterAcceptanceTest):
     def test_doc_multiline_and_whitespace(self):
         self.compare(source="blank_line_and_whitespace.robot")
 
+    @pytest.mark.parametrize(
+        ("skip_documentation", "expected"), [(True, "pipes.robot"), (False, "pipes_documentation.robot")]
+    )
+    def test_documentation_with_pipes(self, skip_documentation, expected):
+        self.compare(
+            source="pipes.robot",
+            expected=expected,
+            configure=[f"NormalizeSeparators.skip_documentation={skip_documentation}"],
+            select=["NormalizeSeparators"],
+        )
+
     def test_fixed_test(self):
         self.compare(
             source="test.robot", expected="test_fixed.robot", configure=[f"{self.FORMATTER_NAME}.fixed_width=35"]

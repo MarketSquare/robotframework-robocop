@@ -58,6 +58,9 @@ class TestReplaceWithVAR(FormatterAcceptanceTest):
     def test_item_access(self):
         self.compare(source="item_access.robot", not_modified=True)
 
+    def test_inline_if_without_else(self):
+        self.compare(source="inline_if_without_else.robot")
+
     def test_list_and_dict_keep_their_type(self):
         self.compare(source="list_and_dict.robot")
 

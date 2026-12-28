@@ -160,17 +160,24 @@ Inline IF mixed set variable and custom keyword
 Inline IF set with one assign and one arg
     IF    ${condition}
         VAR    ${value}    value    scope=LOCAL
+    ELSE
+        VAR    ${value}    ${None}    scope=LOCAL
     END
 
 Inline IF set with one assign no args
     IF    ${condition}
         VAR    ${value}    ${EMPTY}    scope=LOCAL
+    ELSE
+        VAR    ${value}    ${None}    scope=LOCAL
     END
 
 Inline IF set with two assign two args
     IF    True
         VAR    ${many}    value    scope=LOCAL
         VAR    ${vars}    value    scope=LOCAL
+    ELSE
+        VAR    ${many}    ${None}    scope=LOCAL
+        VAR    ${vars}    ${None}    scope=LOCAL
     END
 
 Inline IF set with two assign one arg
@@ -196,6 +203,8 @@ Inline IF set if with else value2
         ELSE
             VAR    ${assign}    value2    scope=LOCAL
         END
+    ELSE
+        VAR    ${assign}    ${None}    scope=LOCAL
     END
 
 Inline IF set scope

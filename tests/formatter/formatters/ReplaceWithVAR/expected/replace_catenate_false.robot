@@ -162,17 +162,24 @@ Inline IF mixed set variable and custom keyword
 Inline IF set with one assign and one arg
     IF    ${condition}
         VAR    ${value}    value
+    ELSE
+        VAR    ${value}    ${None}
     END
 
 Inline IF set with one assign no args
     IF    ${condition}
         VAR    ${value}    ${EMPTY}
+    ELSE
+        VAR    ${value}    ${None}
     END
 
 Inline IF set with two assign two args
     IF    True
         VAR    ${many}    value
         VAR    ${vars}    value
+    ELSE
+        VAR    ${many}    ${None}
+        VAR    ${vars}    ${None}
     END
 
 Inline IF set with two assign one arg
@@ -198,6 +205,8 @@ Inline IF set if with else value2
         ELSE
             VAR    ${assign}    value2
         END
+    ELSE
+        VAR    ${assign}    ${None}
     END
 
 Inline IF set scope

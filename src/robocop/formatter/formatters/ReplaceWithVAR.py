@@ -53,6 +53,8 @@ class ReplaceWithVAR(Formatter):
         "setglobalvariable": "global",
     }
     SUPPORTS_CHILDREN_ARG = "setsuitevariable"
+    # values assigned by Robot Framework if no branch of inline IF is run
+    INLINE_IF_DEFAULTS = {"$": "${None}", "@": "@{EMPTY}", "&": "&{EMPTY}"}
 
     def __init__(
         self,
@@ -102,6 +104,8 @@ class ReplaceWithVAR(Formatter):
     def visit_If(self, node: If) -> If:  # noqa: N802,PLR0915  TODO
         if not self.is_inline_if(node):
             return self.generic_visit(node)
+        if self.assign_is_item_access(node.assign):
+            return node
         indent = node.header.get_token(Token.SEPARATOR).value
         block_indent = indent + self.formatting_config.indent
         block_indent_token = Token(Token.SEPARATOR, block_indent)
@@ -159,9 +163,23 @@ class ReplaceWithVAR(Formatter):
             tail = if_node
             if not source_node:
                 break
-        if modified:
-            return head
-        return node
+        if node.assign and not isinstance(tail.header, ElseHeader):
+            tail.orelse = self.create_missing_else(node.assign, indent, block_indent)
+        return head if modified else node
+
+    def create_missing_else(self, assign: list[str], indent: str, block_indent: str) -> If:
+        scope = "LOCAL" if self.explicit_local else None
+        variables = [
+            Var.from_params(
+                name=name,
+                value=self.INLINE_IF_DEFAULTS[name[0]],
+                separator=self.formatting_config.separator,
+                indent=block_indent,
+                scope=scope,
+            )
+            for name in assign
+        ]
+        return If(header=ElseHeader.from_params(indent=indent), body=variables)
 
     def is_inline_if(self, node: If) -> bool:
         return isinstance(node.header, InlineIfHeader)

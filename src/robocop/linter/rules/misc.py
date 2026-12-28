@@ -698,6 +698,8 @@ class InlineIfCanBeUsedRule(FixableRule):
             # IF with one branch and assign require ELSE to be valid, better to ignore it
             or getattr(node.body[0], "assign", None)
             or not isinstance(node.body[0], (KeywordCall, utils.RETURN_CLASSES.return_class, Break, Continue))
+            # IF, ELSE IF and ELSE used by the keyword would become part of the inline IF
+            or InlineIfConverter.contains_if_marker(node.body[0])
         ):
             return
         min_possible = tokens_length(node.header.tokens) + tokens_length(node.body[0].tokens[1:]) + 2

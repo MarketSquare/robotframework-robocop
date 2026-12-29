@@ -20,4 +20,4 @@ Nested In Loop
 
 Comments
     IF    $condition    Keyword    ELSE IF    $condition2    Keyword 2    ELSE    Keyword 3    # first  # second  # third
-    IF    $condition    Keyword    ELSE    Keyword 2  # first
+    IF    $condition    Keyword    ELSE    Keyword 2    # first

@@ -134,8 +134,10 @@ class NormalizeSeparators(Formatter):
         separator, *comments = misc.join_comments(self.inline_if_comments)
         if any(token.type == Token.COMMENT for token in tokens[index : index + 1]):
             tokens[index:index] = [*comments, separator]
+        elif self.has_trailing_sep(tokens[:index]):
+            tokens[index:index] = comments
         else:
-            tokens[index:index] = [separator, *comments]
+            tokens[index:index] = [Token(Token.SEPARATOR, self.formatting_config.separator), *comments]
         statement.tokens = tokens
         self.inline_if_comments = []
 

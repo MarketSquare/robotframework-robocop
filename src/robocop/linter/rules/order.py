@@ -32,11 +32,17 @@ def report_out_of_order_settings(rule: Rule, node: Keyword | TestCase) -> None:
         if this_node_expected_order < max_order_indicator:
             error_node = subnode.data_tokens[0]
             earlier = [end_line for order, end_line in ordered_nodes if order <= this_node_expected_order]
+            multiline_before = any(
+                other.end_lineno > other.lineno
+                for other in node.body[: node.body.index(subnode)]
+                if getattr(other, "end_lineno", None) is not None
+            )
             rule.report(
                 section_name=subnode_type,
                 recommended_order=", ".join(expected_order),
                 target_line=max(earlier) if earlier else None,
                 block_start_line=node.lineno,
+                multiline_before=multiline_before,
                 node_lines=subnode.end_lineno - subnode.lineno + 1,
                 node=error_node,
                 col=error_node.col_offset + 1,
@@ -57,7 +63,8 @@ def move_out_of_order_setting_fix(rule: Rule, diag: Diagnostic, source_lines: li
     """
     node_lines = diag.reported_arguments.get("node_lines")
     target_line = diag.reported_arguments.get("target_line")
-    if node_lines != 1:
+    if node_lines != 1 or diag.reported_arguments.get("multiline_before"):
+        # moving a line over a multi-line item would change the order of the statements it carries
         return None
     if not isinstance(target_line, int):
         target_line = diag.reported_arguments.get("block_start_line")

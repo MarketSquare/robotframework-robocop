@@ -477,7 +477,7 @@ class UnderscoreInKeywordNameRule(FixableRule):
 
         Keyword Without Underscores
 
-    The underscores can be replaced with spaces automatically with the ``--fix-unsafe`` option. The fix is unsafe
+    The underscores can be replaced with spaces automatically with the ``--unsafe-fixes`` option. The fix is unsafe
     because a call it rewrites can also be a call to a keyword with embedded arguments, where the changed text becomes
     the argument; telling them apart needs the project namespace, which the linter does not load here. The keyword
     definition and every call to it in the file are reported, so run the fix on the whole project when other files

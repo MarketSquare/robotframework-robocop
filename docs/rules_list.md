@@ -14117,7 +14117,7 @@ The rule has no automatic fix because choosing a replacement or moving code requ
 
 ---
 
-### VAR14: overridden-iterator
+### VAR14: overridden-iterated-variable
 
 Added: `v9.6.0`
 
@@ -14127,11 +14127,11 @@ Fix availability: There is no automatic fix.
 
 **Message**:
 
-`FOR loop iterator '{iterator}' is overridden`
+`Variable '{variable}' is overridden inside the FOR loop that iterates over it`
 
 **Documentation**:
 
-FOR loop iterator variable is overridden inside the loop.
+Variable is overridden inside the ``FOR`` loop that iterates over it.
 
 Overwriting a variable that is being iterated over in a ``FOR`` loop can lead to confusing behavior
 and subtle bugs. Robot Framework evaluates the loop values once before the loop starts, so reassigning
@@ -14141,7 +14141,7 @@ original value in the current scope.
 Incorrect code example:
 
     *** Test Cases ***
-    Override iterator
+    Override iterated variable
         FOR    ${item}    IN    @{list}
             @{list}    Set Variable    stuff
         END
@@ -14173,7 +14173,7 @@ directly overwrite the indexed container being iterated over.
     === ":octicons-command-palette-24: cli"
 
         ``` bash
-        robocop check --configure overridden-iterator.severity=W
+        robocop check --configure overridden-iterated-variable.severity=W
         ```
 
     === ":material-file-cog-outline: toml"
@@ -14181,7 +14181,7 @@ directly overwrite the indexed container being iterated over.
         ``` toml
         [tool.robocop.lint]
         configure = [
-            "overridden-iterator.severity=W"
+            "overridden-iterated-variable.severity=W"
         ]
         ```
 

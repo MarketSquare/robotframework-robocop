@@ -1,4 +1,4 @@
-extended.robot:4:9 VAR14 FOR loop iterator '@{list}' is overridden
+extended.robot:4:9 VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
    |
  2 | Extended Output Check
  3 |     FOR    ${item}    IN    @{list}
@@ -8,7 +8,7 @@ extended.robot:4:9 VAR14 FOR loop iterator '@{list}' is overridden
  6 |         Set Test Variable    \${list}    stuff
    |
 
-extended.robot:5:9 VAR14 FOR loop iterator '@{list}' is overridden
+extended.robot:5:9 VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
    |
  3 |     FOR    ${item}    IN    @{list}
  4 |         @{list}    Set Variable    stuff
@@ -18,7 +18,7 @@ extended.robot:5:9 VAR14 FOR loop iterator '@{list}' is overridden
  7 |     END
    |
 
-extended.robot:6:30 VAR14 FOR loop iterator '@{list}' is overridden
+extended.robot:6:30 VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
    |
  4 |         @{list}    Set Variable    stuff
  5 |         ${list} =    Set Variable    stuff
@@ -28,7 +28,7 @@ extended.robot:6:30 VAR14 FOR loop iterator '@{list}' is overridden
  8 |     FOR    ${list}    IN    @{list}
    |
 
-extended.robot:8:12 VAR14 FOR loop iterator '@{list}' is overridden
+extended.robot:8:12 VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
    |
  6 |         Set Test Variable    \${list}    stuff
  7 |     END

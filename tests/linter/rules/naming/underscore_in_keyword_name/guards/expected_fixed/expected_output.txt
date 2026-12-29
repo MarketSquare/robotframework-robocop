@@ -1,4 +1,4 @@
-actual_fixed/guards.robot:3:5 NAME04 Underscores in keyword name '__'
+actual_fixed${/}guards.robot:3:5 NAME04 Underscores in keyword name '__'
    |
  1 | *** Test Cases ***
  2 | Guard Cases
@@ -9,7 +9,7 @@ actual_fixed/guards.robot:3:5 NAME04 Underscores in keyword name '__'
    | Suggestion: Replace underscores with spaces (e.g., 'My Keyword' instead of 'My_Keyword').
    |
 
-actual_fixed/guards.robot:4:5 NAME04 Underscores in keyword name 'IF_'
+actual_fixed${/}guards.robot:4:5 NAME04 Underscores in keyword name 'IF_'
    |
  2 | Guard Cases
  3 |     __
@@ -20,7 +20,7 @@ actual_fixed/guards.robot:4:5 NAME04 Underscores in keyword name 'IF_'
    | Suggestion: Replace underscores with spaces (e.g., 'My Keyword' instead of 'My_Keyword').
    |
 
-actual_fixed/guards.robot:5:5 NAME04 Underscores in keyword name 'Get_${object.attr_name}_Value'
+actual_fixed${/}guards.robot:5:5 NAME04 Underscores in keyword name 'Get_${object.attr_name}_Value'
    |
  3 |     __
  4 |     IF_
@@ -31,7 +31,7 @@ actual_fixed/guards.robot:5:5 NAME04 Underscores in keyword name 'Get_${object.a
    |
 
 Fixed 1 issue:
-- actual_fixed/guards.robot:
+- actual_fixed${/}guards.robot:
     1 x NAME04 (underscore-in-keyword-name)
 
 Found 4 issues (1 fixed, 3 remaining).

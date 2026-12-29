@@ -1,5 +1,7 @@
 import pytest
+import typer
 
+from robocop.run import format_files
 from robocop.version_handling import ROBOT_VERSION
 from tests.formatter import FormatterAcceptanceTest
 
@@ -78,6 +80,33 @@ class TestNormalizeSeparators(FormatterAcceptanceTest):
 
     def test_multiline_inline_if(self):
         self.compare(source="multiline_inline_if.robot", test_on_version=">=5")
+
+    @pytest.mark.parametrize("space_count", [2, 4, 8])
+    @pytest.mark.parametrize("trailing_whitespace", ["", "  "])
+    def test_comments_moved_from_multiline_inline_if_are_stable(self, trailing_whitespace, space_count, tmp_path):
+        source = tmp_path / "test.robot"
+        source.write_text(
+            "*** Test Cases ***\n"
+            "Test\n"
+            "    ${user}    IF    ${guest}    Set Variable    # first\n"
+            "    ...    guest    # second\n"
+            f"    ...    ELSE    Set Variable    admin{trailing_whitespace}\n",
+            encoding="utf-8",
+        )
+        cells = ["${user}", "IF", "${guest}", "Set Variable", "guest", "ELSE", "Set Variable", "admin"]
+        separator = " " * space_count
+        expected = f"    {separator.join(cells)}{separator}# first  # second"
+        for _ in range(2):
+            with pytest.raises(typer.Exit):
+                format_files(
+                    sources=[source],
+                    select=[self.FORMATTER_NAME],
+                    space_count=space_count,
+                    indent=4,
+                    overwrite=True,
+                    cache=False,
+                )
+            assert source.read_text(encoding="utf-8").splitlines()[2:] == [expected]
 
     def test_skip_keyword_call(self):
         self.compare(

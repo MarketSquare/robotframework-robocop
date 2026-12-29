@@ -7,3 +7,4 @@ test.robot:38:1 [W] NAME04 Underscores in keyword name 'Short Keyword With_Under
 templated_suite.robot:2:18 [W] NAME04 Underscores in keyword name 'With_Underscore'
 
 Found 7 issues.
+7 fixable with the '--fix' option.

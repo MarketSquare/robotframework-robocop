@@ -56,3 +56,4 @@ test.robot:38:1 NAME04 Underscores in keyword name 'Short Keyword With_Underscor
     |
 
 Found 6 issues.
+6 fixable with the '--fix' option.

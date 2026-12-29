@@ -118,6 +118,46 @@ def capitalize_keyword_name(keyword_name: str, *, first_word_only: bool) -> str:
     return "".join(capitalized)
 
 
+def replace_underscores_with_spaces(name: str) -> str:
+    """
+    Replace underscores with spaces, leaving embedded variables such as ``${name}`` untouched.
+
+    Whitespace around the underscores is collapsed too: two spaces would be read as a cell separator, so
+    ``No_ Operation`` has to become ``No Operation`` and not ``No  Operation``.
+    """
+    return "".join(
+        part if part_type == StringPart.MASKED else re.sub(r"[ \t]*_+[ \t]*", " ", part)
+        for part, part_type in map_string_to_mask(name)
+    ).strip()
+
+
+def rename_without_underscores(keyword_name: str, *, is_definition: bool) -> str | None:
+    """
+    Return ``keyword_name`` with its underscores replaced by spaces, or ``None`` when it cannot be renamed safely.
+
+    The name is left alone when the rewrite would produce an empty name, a name that parses as control-flow syntax
+    instead of a keyword, or when the library prefix would be computed across an embedded variable.
+    """
+    start = 0 if is_definition else keyword_name_start(keyword_name)
+    if _masked_before(keyword_name, start):
+        return None
+    new_name = keyword_name[:start] + replace_underscores_with_spaces(keyword_name[start:])
+    new_keyword = new_name[start:].strip()
+    if new_name == keyword_name or not new_keyword or new_keyword.lower() in RESERVED_WORDS:
+        return None
+    return new_name
+
+
+def _masked_before(name: str, start: int) -> bool:
+    """Return ``True`` when a masked span such as ``${...}`` starts before ``start``."""
+    position = 0
+    for part, part_type in map_string_to_mask(name):
+        if part_type == StringPart.MASKED and position < start:
+            return True
+        position += len(part)
+    return False
+
+
 def keyword_name_start(keyword_name: str) -> int:
     """Return the index at which the keyword name starts, that is after the optional library name prefix."""
     if "." not in keyword_name:
@@ -423,7 +463,7 @@ class KeywordNameIsReservedWordRule(Rule):
         return True
 
 
-class UnderscoreInKeywordNameRule(Rule):
+class UnderscoreInKeywordNameRule(FixableRule):
     """
     Underscores in keyword name.
 
@@ -437,6 +477,12 @@ class UnderscoreInKeywordNameRule(Rule):
 
         Keyword Without Underscores
 
+    The underscores can be replaced with spaces automatically with the ``--fix-unsafe`` option. The fix is unsafe
+    because a call it rewrites can also be a call to a keyword with embedded arguments, where the changed text becomes
+    the argument; telling them apart needs the project namespace, which the linter does not load here. The keyword
+    definition and every call to it in the file are reported, so run the fix on the whole project when other files
+    call the keyword.
+
     """
 
     name = "underscore-in-keyword-name"
@@ -444,20 +490,42 @@ class UnderscoreInKeywordNameRule(Rule):
     message = "Underscores in keyword name '{keyword_name}'"
     severity = RuleSeverity.WARNING
     added_in_version = "1.0.0"
+    fix_availability = FixAvailability.ALWAYS
     sonar_qube_attrs = sonar_qube.SonarQubeAttributes(
         clean_code=sonar_qube.CleanCodeAttribute.IDENTIFIABLE, issue_type=sonar_qube.SonarQubeIssueType.CODE_SMELL
     )
     deprecated_names = ("0305",)
     fix_suggestion = "Replace underscores with spaces (e.g., 'My Keyword' instead of 'My_Keyword')."
 
-    def check(self, node: Node, keyword_name: str, normalized: str) -> None:
+    def check(self, node: Node, keyword_name: str, normalized: str, is_keyword_definition: bool = False) -> None:
         if "_" not in normalized:
             return
         self.report(
             keyword_name=keyword_name,
+            is_keyword_definition=is_keyword_definition,
             node=node,
             col=node.col_offset + 1,
             end_col=node.col_offset + len(keyword_name.rstrip()) + 1,
+        )
+
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+        """Replace the underscores in the keyword name with spaces."""
+        keyword_name = str(diag.reported_arguments["keyword_name"])
+        line = source_lines[diag.range.start.line - 1]
+        if (
+            diag.range.start.line != diag.range.end.line
+            or line[diag.range.start.character - 1 : diag.range.end.character - 1] != keyword_name
+        ):
+            return None
+        is_definition = bool(diag.reported_arguments.get("is_keyword_definition"))
+        new_name = rename_without_underscores(keyword_name, is_definition=is_definition)
+        if new_name is None:
+            return None
+        edit = TextEdit.replace_at_range(self.rule_id, self.name, diag.range, new_name)
+        return Fix(
+            edits=[edit],
+            message=f"Rename '{keyword_name}' to '{new_name}'",
+            applicability=FixApplicability.UNSAFE,
         )
 
 

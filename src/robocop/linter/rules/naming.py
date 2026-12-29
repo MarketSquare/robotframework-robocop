@@ -131,6 +131,23 @@ def replace_underscores_with_spaces(name: str) -> str:
     ).strip()
 
 
+def rename_without_underscores(keyword_name: str, *, is_definition: bool) -> str | None:
+    """
+    Return ``keyword_name`` with its underscores replaced by spaces, or ``None`` when it cannot be renamed safely.
+
+    The name is left alone when the rewrite would produce an empty name, a name that parses as control-flow syntax
+    instead of a keyword, or when the library prefix would be computed across an embedded variable.
+    """
+    start = 0 if is_definition else keyword_name_start(keyword_name)
+    if _masked_before(keyword_name, start):
+        return None
+    new_name = keyword_name[:start] + replace_underscores_with_spaces(keyword_name[start:])
+    new_keyword = new_name[start:].strip()
+    if new_name == keyword_name or not new_keyword or new_keyword.lower() in RESERVED_WORDS:
+        return None
+    return new_name
+
+
 def _masked_before(name: str, start: int) -> bool:
     """Return ``True`` when a masked span such as ``${...}`` starts before ``start``."""
     position = 0
@@ -494,24 +511,15 @@ class UnderscoreInKeywordNameRule(FixableRule):
     def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
         """Replace the underscores in the keyword name with spaces."""
         keyword_name = str(diag.reported_arguments["keyword_name"])
-        if diag.range.start.line != diag.range.end.line:
-            return None
         line = source_lines[diag.range.start.line - 1]
-        if line[diag.range.start.character - 1 : diag.range.end.character - 1] != keyword_name:
+        if (
+            diag.range.start.line != diag.range.end.line
+            or line[diag.range.start.character - 1 : diag.range.end.character - 1] != keyword_name
+        ):
             return None
-        start = 0 if diag.reported_arguments.get("is_keyword_definition") else keyword_name_start(keyword_name)
-        if _masked_before(keyword_name, start):
-            # a dot inside an embedded variable is not a library prefix separator
-            return None
-        new_name = keyword_name[:start] + replace_underscores_with_spaces(keyword_name[start:])
-        if new_name == keyword_name:
-            return None
-        new_keyword = new_name[start:].strip()
-        if not new_keyword:
-            # an underscore-only name would be deleted rather than renamed
-            return None
-        if new_keyword.lower() in RESERVED_WORDS:
-            # the rewritten name would parse as a control-flow header instead of a keyword
+        is_definition = bool(diag.reported_arguments.get("is_keyword_definition"))
+        new_name = rename_without_underscores(keyword_name, is_definition=is_definition)
+        if new_name is None:
             return None
         edit = TextEdit.replace_at_range(self.rule_id, self.name, diag.range, new_name)
         return Fix(

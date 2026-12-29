@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from robot.api.parsing import Comment, ElseHeader, ElseIfHeader, End, If, IfHeader, KeywordCall, Token
 from robot.utils.escaping import split_from_equals
-from robot.variables.search import is_dict_variable, is_list_variable, search_variable
+from robot.variables.search import is_dict_variable, is_list_variable, is_scalar_variable, search_variable
 
 try:
     from robot.api.parsing import InlineIfHeader, Var
@@ -232,6 +232,26 @@ class ReplaceWithVAR(Formatter):
         return merged
 
     @staticmethod
+    def create_var(name: str, value: str | list[str], scope: str | None = None, **kwargs: str | None) -> Var:
+        """
+        Create VAR and escape the value that would be read as its option.
+
+        Options are read from the end of the statement, up to the first value that isn't an option, so it's enough to
+        escape the last value. Each option can be set once, so options that are already set don't need escaping.
+        """
+        options = {"scope", "separator"} if name.startswith("$") else {"scope"}
+        if scope:
+            options.discard("scope")
+        if kwargs.get("value_separator") is not None:
+            options.discard("separator")
+        values = [value] if isinstance(value, str) else list(value)
+        option, equal_sign, option_value = values[-1].partition("=")
+        if equal_sign and option in options:
+            # escaped equal sign would not split the key and the value of the dictionary item
+            values[-1] = f"\\{values[-1]}" if name.startswith("&") else f"{option}\\={option_value}"
+        return Var.from_params(name=name, value=values, scope=scope, **kwargs)
+
+    @staticmethod
     def resolve_variable_name(name: str) -> str | None:
         name = name.removeprefix("\\")
         if len(name) < 2 or name[0] not in "$@&":
@@ -267,11 +287,16 @@ class ReplaceWithVAR(Formatter):
             elif var_name.startswith("$") and is_list_variable(values[0]):
                 # Set Variable returns a list here, but VAR would join its items into a string
                 return None
-            return Var.from_params(
+            elif not var_name.startswith("$") and is_scalar_variable(values[0]):
+                # value is converted to a list or dictionary here, but VAR would use it as a single item
+                return None
+            return self.create_var(
                 name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
             )
+        if any(is_list_variable(value) for value in values):
+            return None  # number of the values is not known
         return [
-            Var.from_params(
+            self.create_var(
                 name=var_assign, value=value, separator=self.formatting_config.separator, indent=indent, scope=scope
             )
             for var_assign, value in zip(assign, values, strict=False)
@@ -299,7 +324,7 @@ class ReplaceWithVAR(Formatter):
         else:
             values = [var_name]
         scope = scope_str.upper() if self.explicit_local or scope_str != "local" else None
-        return Var.from_params(
+        return self.create_var(
             name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
         )
 
@@ -317,8 +342,9 @@ class ReplaceWithVAR(Formatter):
         # IF    ${cond}    VAR    1    ELSE IF    ${cond2}    VAR    1    ELSE    VAR    ${None}
 
         # Set Variable If    @{ITEMS} -> cannot be converted
+        # @{var}    Set Variable If    ${cond}    ${items} -> VAR would use ${items} as a single item
         """
-        if not self.replace_set_variable_if or len(assign) != 1:
+        if not self.replace_set_variable_if or len(assign) != 1 or not assign[0].startswith("$"):
             return None
         args = [arg.value for arg in node.get_tokens(Token.ARGUMENT)]
         if len(args) < 2 or any(is_list_variable(arg) for arg in args):
@@ -335,7 +361,7 @@ class ReplaceWithVAR(Formatter):
                 condition, value = None, args[0]
             else:
                 condition, value = args[:2]
-            variable = Var.from_params(
+            variable = self.create_var(
                 name=var_name, value=value, separator=separator, indent=in_block_indent, scope=scope
             )
             if tail:
@@ -373,7 +399,7 @@ class ReplaceWithVAR(Formatter):
         else:
             separator = "${SPACE}"
         scope = "LOCAL" if self.explicit_local else None
-        return Var.from_params(name=var_name, value=values, indent=indent, value_separator=separator, scope=scope)
+        return self.create_var(name=var_name, value=values, indent=indent, value_separator=separator, scope=scope)
 
     def replace_create_list_kw(self, node: KeywordCall, _kw_name: str, indent: str, assign: list[str]) -> Var | None:
         if not self.replace_create_list or len(assign) != 1:
@@ -386,7 +412,7 @@ class ReplaceWithVAR(Formatter):
         else:
             values = ["@{EMPTY}"]
         scope = "LOCAL" if self.explicit_local else None
-        return Var.from_params(
+        return self.create_var(
             name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
         )
 
@@ -425,6 +451,6 @@ class ReplaceWithVAR(Formatter):
         else:
             values = ["&{EMPTY}"]
         scope = "LOCAL" if self.explicit_local else None
-        return Var.from_params(
+        return self.create_var(
             name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
         )

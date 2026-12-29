@@ -105,12 +105,18 @@ to reflect the type of the variable. ``Create List`` keywords can be ignored by 
 
 ``Set Variable`` keyword will be replaced with VAR. A list assigned to a scalar variable
 (``${copy}    Set Variable    @{items}``) is ignored, since ``VAR`` would join the items into a single string.
+A scalar assigned to a list or dictionary variable (``@{copy}    Set Variable    ${items}``) is also ignored, since
+``VAR`` would use it as a single item.
+
+Values that ``VAR`` would read as its options are escaped, for example ``${var}    Set Variable    scope=value`` is
+replaced with ``VAR    ${var}    scope\=value``.
 
 ## Set Variable If
 
 ``Set Variable If`` keyword will be replaced with IF and VAR. If value in ELSE branch is not set, implicit
 ``${None}`` value will be used. Keywords with dynamic values (``@{values}``) are ignored since they may contain
-``ELSE IF`` and ``ELSE`` branches that should be also converted. ``Set Variable If`` keywords can be ignored by setting
+``ELSE IF`` and ``ELSE`` branches that should be also converted. Values assigned to a list or dictionary variable are
+ignored as well. ``Set Variable If`` keywords can be ignored by setting
 ``replace_set_variable_if`` parameter to ``False``.
 
 

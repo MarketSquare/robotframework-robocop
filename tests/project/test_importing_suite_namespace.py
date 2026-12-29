@@ -38,10 +38,10 @@ Order Flow
 """
 
 
-def run(source):
+def run(source, select=("keyword-not-found",)):
     return check_files(
         sources=[source],
-        select=["keyword-not-found"],
+        select=list(select),
         root=source,
         ignore_file_config=True,
         return_result=True,
@@ -134,3 +134,19 @@ def test_resource_file_with_init_inside_name_is_not_suite(tmp_path):
     (project / "orders.resource").write_text(ORDERS_RESOURCE)
     (project / "my__init__.resource").write_text(INIT_DEFINING_LOG_STEP.replace("Suite Setup    Open Order\n", ""))
     assert reported(run(project)) == ["project/orders.resource:3", "project/orders.resource:4"]
+
+
+def test_ambiguous_keyword_defined_in_one_of_importing_suites(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    for name in ("a", "b"):
+        (project / f"{name}.resource").write_text(
+            "*** Keywords ***\nLog Step\n    [Arguments]    ${message}\n    Log    a\n"
+        )
+    (project / "orders.resource").write_text(
+        f"*** Settings ***\nResource    a.resource\nResource    b.resource\n\n\n{ORDERS_RESOURCE}"
+    )
+    (project / "a_suite.robot").write_text(SUITE_DEFINING_LOG_STEP)
+    assert reported(run(project, ["ambiguous-keyword-name"])) == []
+    (project / "b_suite.robot").write_text(SUITE_WITHOUT_LOG_STEP)
+    assert reported(run(project, ["ambiguous-keyword-name"])) == ["project/orders.resource:8"]

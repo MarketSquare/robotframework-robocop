@@ -296,7 +296,11 @@ class KeywordUsageChecker(ProjectChecker):
                 return _same_owner_name(context, _unique(matches))
             if search_order:
                 return []
-            return _same_priority(_unique(direct), keyword_usage.location.source)
+            unique = _unique(direct)
+            ambiguous = _same_priority(unique, keyword_usage.location.source)
+            if ambiguous and _resolved_by_importing_suite(context, keyword_usage):
+                return []
+            return ambiguous
         return []
 
 
@@ -352,6 +356,36 @@ def _unique(definitions: list[KeywordDefinition]) -> list[KeywordDefinition]:
         seen.add(key)
         unique.append(definition)
     return unique
+
+
+def _resolved_by_importing_suite(context: ProjectContext, keyword_usage: KeywordUsage) -> bool:
+    """
+    Return ``True`` if every suite running the call has its own definition of the keyword.
+
+    Robot Framework resolves a keyword call made inside a resource file in the namespace of the suite that runs it,
+    and the suite file is searched before the resources. When each importing suite defines the keyword itself, the
+    call is unambiguous wherever it runs, even if several resources provide the same name.
+
+    A call with a BDD prefix can refer to two names. The second one is used only if the first one is not found anywhere
+    in the namespace of the suite, so the suite has to define the first name that is found.
+
+    Returns:
+        ``True`` if all suites importing the file with the call define the keyword themselves.
+
+    """
+    suites = context.importing_suites(keyword_usage.location.source)
+    return bool(suites) and all(_suite_file_wins(context, suite, keyword_usage) for suite in suites)
+
+
+def _suite_file_wins(context: ProjectContext, suite: ProjectFile, keyword_usage: KeywordUsage) -> bool:
+    """Check if the call executed in the namespace of the suite uses a keyword defined in the suite file."""
+    index = context.visible_keywords(suite.path)
+    for name in keyword_usage.names_to_check():
+        if any(definition.matches(name) for definition in suite.keywords):
+            return True
+        if index.find(name):
+            return False
+    return False
 
 
 def _same_priority(definitions: list[KeywordDefinition], source: Path) -> list[KeywordDefinition]:

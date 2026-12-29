@@ -6,10 +6,10 @@ actual_fixed${/}execution_order.robot:11:5 ORD02 'ARGUMENTS' is in wrong place o
     |     ^^^^^^^^^^^ ORD02
     |
 
-Fixed 6 issues:
+Fixed 8 issues:
 - actual_fixed${/}execution_order.robot:
     1 x ORD02 (keyword-section-out-of-order)
 - actual_fixed${/}test.robot:
     4 x ORD02 (keyword-section-out-of-order)
 
-Found 7 issues (6 fixed, 1 remaining).
+Found 9 issues (8 fixed, 1 remaining).

@@ -15,7 +15,6 @@ Teardown Between Calls And Blocks
     [Teardown]    Log    cleanup
 
 Multiline Settings
-    # comment
     [Documentation]    Several issues fixed
     ...    at once.
     [Tags]    tag1
@@ -23,6 +22,7 @@ Multiline Settings
     ${value}    Set Variable
     ...    one
     Log    ${value}
+    # comment
     [Teardown]    Run Keywords
     ...    Log    first
     ...    AND    Log    second
@@ -57,11 +57,11 @@ Teardown Before All Kinds Of Statements
 
 Settings Between All Kinds Of Statements
     [Documentation]    Documentation
+    [Tags]    tag
     FOR    ${item}    IN    a    b
         Log    ${item}
     END
     IF    True    Log    inline if
-    [Tags]    tag
     Log
     ...    multi line
     Log    single line
@@ -95,4 +95,33 @@ Noqa In Changed Lines
 Disabler Outside Changed Lines
     Log    first    # robocop: off=NAME02
     Log    second
+    [Teardown]    Log    cleanup
+
+Comments Above Settings    # stays in the name line
+    # about the tags
+    # in two lines
+    [Tags]    tag
+    # about the first call
+    Log    first
+    FOR    ${item}    IN    a    b
+        Log    ${item}
+    END
+    # about the teardown
+    [Teardown]    Log    cleanup
+    # last comment
+
+Empty Lines Around Settings
+    [Tags]    tag
+
+    Log    first
+
+
+    Log    second
+    [Teardown]    Log    cleanup
+
+Separated Comment Above Teardown
+    [Tags]    tag
+    Log    first
+    # comment
+
     [Teardown]    Log    cleanup

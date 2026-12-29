@@ -39,12 +39,12 @@ actual_fixed${/}execution_order.robot:93:5 ORD01 'KEYWORD' is in wrong place of 
     |     ^^^ ORD01
     |
 
-Fixed 24 issues:
+Fixed 38 issues:
 - actual_fixed${/}execution_order.robot:
-    8 x ORD01 (test-case-section-out-of-order)
+    11 x ORD01 (test-case-section-out-of-order)
 - actual_fixed${/}indented_block.md:
     1 x ORD01 (test-case-section-out-of-order)
 - actual_fixed${/}test.robot:
     6 x ORD01 (test-case-section-out-of-order)
 
-Found 29 issues (24 fixed, 5 remaining).
+Found 43 issues (38 fixed, 5 remaining).

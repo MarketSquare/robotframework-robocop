@@ -31,6 +31,18 @@ BODY_SETTINGS = frozenset(
         Token.TEARDOWN,
     }
 )
+NOT_EXECUTED = BODY_SETTINGS | {Token.RETURN, Token.COMMENT, Token.EOL, Token.ERROR}
+
+
+def is_executed(item: Statement | Block) -> bool:
+    """Check if the item is executed in place, for example a keyword call, control structure or template data."""
+    return getattr(item, "type", None) not in NOT_EXECUTED
+
+
+def get_item_order(item: Statement | Block, expected_order: list[str]) -> int | None:
+    """Return index of the item in the expected order. All executed items are ordered as the keyword."""
+    item_type = Token.KEYWORD if is_executed(item) else item.type
+    return expected_order.index(item_type) if item_type in expected_order else None
 
 
 def report_out_of_order_settings(rule: Rule, node: Keyword | TestCase) -> None:
@@ -44,20 +56,16 @@ def report_out_of_order_settings(rule: Rule, node: Keyword | TestCase) -> None:
     fix: Fix | None = None
     fix_created = False
     for subnode in node.body:
-        try:
-            subnode_type = subnode.type
-        except AttributeError:
+        this_node_expected_order = get_item_order(subnode, expected_order)
+        if this_node_expected_order is None:
             continue
-        if subnode_type not in expected_order:
-            continue
-        this_node_expected_order = expected_order.index(subnode_type)
         if this_node_expected_order < max_order_indicator:
             if not fix_created:
                 fix = move_out_of_order_settings_fix(rule, node, rule.checker.source_file.fix_source_lines)
                 fix_created = True
-            error_node = subnode.data_tokens[0]
+            error_node = getattr(subnode, "header", subnode).data_tokens[0]
             rule.report(
-                section_name=subnode_type,
+                section_name=expected_order[this_node_expected_order],
                 recommended_order=", ".join(expected_order),
                 node=error_node,
                 col=error_node.col_offset + 1,
@@ -72,52 +80,43 @@ def reorder_settings(body: list[Statement | Block], expected_order: list[str]) -
     """
     Return the test case or keyword body with the settings moved to their recommended places.
 
-    Only settings are moved. Keyword calls, control structures and any other items keep their relative order, so the
-    execution order never changes.
+    Follows the OrderSettings formatter: settings are placed before or after the whole body, together with the comments
+    directly above them. Other items keep their relative order, so the execution order never changes.
+    If the order does not contain the keyword, settings are only swapped with each other.
     """
-
-    def get_order(item: Statement | Block) -> int | None:
-        item_type = getattr(item, "type", None)
-        return expected_order.index(item_type) if item_type in expected_order else None
-
-    def is_code(item: Statement | Block) -> bool:
-        return getattr(item, "type", None) not in (Token.COMMENT, Token.EOL)
-
-    def is_executable(item: Statement | Block) -> bool:
-        return is_code(item) and getattr(item, "type", None) not in BODY_SETTINGS
-
-    call_order = expected_order.index(Token.KEYWORD) if Token.KEYWORD in expected_order else len(expected_order)
-    orders = [get_order(item) for item in body]
-    reordered: list[tuple[int | None, Statement | Block]] = []
-    move_above_body: list[tuple[int, Statement | Block]] = []
-    move_below_body: list[tuple[int, Statement | Block]] = []
-    for index, (order, item) in enumerate(zip(orders, body, strict=True)):
-        if order is None or order == call_order:
-            reordered.append((order, item))
-        elif order < call_order and any(other is not None and order < other <= call_order for other in orders[:index]):
-            move_above_body.append((order, item))
-        elif order > call_order and any(other is not None and other < order for other in orders[index + 1 :]):
-            move_below_body.append((order, item))
+    settings: list[tuple[int, list[Statement | Block]]] = []
+    # None marks the original place of the setting
+    others: list[Statement | Block | None] = []
+    comments: list[Statement | Block] = []
+    call_order = expected_order.index(Token.KEYWORD) if Token.KEYWORD in expected_order else None
+    # comments and empty lines following the settings placed after the body stay at the end
+    body_end = 0
+    after_seen = False
+    for item in body:
+        if getattr(item, "type", None) == Token.COMMENT:
+            comments.append(item)
+            continue
+        order = None if is_executed(item) else get_item_order(item, expected_order)
+        if order is None:
+            others += [*comments, item]
+            if is_executed(item) or not after_seen:
+                body_end = len(others)
         else:
-            reordered.append((order, item))
+            after_seen = after_seen or (call_order is not None and order > call_order)
+            settings.append((order, [*comments, item]))
+            others.append(None)
+        comments = []
+    others += comments
+    settings.sort(key=lambda setting: setting[0])
 
-    for order, item in move_above_body:
-        lower = [i for i, (other, _) in enumerate(reordered) if other is not None and other <= order]
-        if lower:
-            position = lower[-1] + 1
-        else:
-            position = next(
-                i
-                for i, (other, node) in enumerate(reordered)
-                if (other is not None and other > order) or is_executable(node)
-            )
-        reordered.insert(position, (order, item))
-    # inserted from the last one, so repeated settings keep their relative order
-    for order, item in reversed(move_below_body):
-        higher = [i for i, (other, _) in enumerate(reordered) if other is not None and other >= order]
-        position = higher[0] if higher else max(i for i, (_, node) in enumerate(reordered) if is_code(node)) + 1
-        reordered.insert(position, (order, item))
-    return [item for _, item in reordered]
+    if call_order is None:
+        ordered = iter(settings)
+        return [item for other in others for item in (next(ordered)[1] if other is None else [other])]
+    before = [item for order, items in settings if order < call_order for item in items]
+    after = [item for order, items in settings if order > call_order for item in items]
+    main_body = [item for item in others[:body_end] if item is not None]
+    trailing = [item for item in others[body_end:] if item is not None]
+    return before + main_body + after + trailing
 
 
 def has_invalid_settings(body: list[Statement | Block]) -> bool:
@@ -139,8 +138,10 @@ def get_reordered_lines(node: Keyword | TestCase, expected_order: list[str]) -> 
     """
     if has_invalid_settings(node.body):
         return []
-    current = [(item.lineno, item.end_lineno) for item in node.body]
-    reordered = [(item.lineno, item.end_lineno) for item in reorder_settings(node.body, expected_order)]
+    # comment in the same line as the name always stays there
+    body = [item for item in node.body if item.lineno != node.lineno or getattr(item, "type", None) != Token.COMMENT]
+    current = [(item.lineno, item.end_lineno) for item in body]
+    reordered = [(item.lineno, item.end_lineno) for item in reorder_settings(body, expected_order)]
     changed = [index for index, (old, new) in enumerate(zip(current, reordered, strict=True)) if old != new]
     if not changed:
         return []
@@ -256,12 +257,14 @@ class TestCaseSectionOutOfOrderRule(FixableRule):
     - keyword
     - teardown
 
-    Order of not configured sections is ignored.
+    Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+    structures (such as ``FOR`` or ``IF``), variables and template data.
 
     ``metadata`` refers to the test case ``[Metadata]`` setting, which requires Robot Framework 7.5 or newer.
 
     The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
-    control structures and variables always keep their order, so the execution order does not change. Settings are not
+    control structures and variables always keep their order, so the execution order does not change. Comments directly
+    above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
     moved if it would require changing the line with the test case name, if there are invalid or repeated settings, or
     if the lines to change contain disablers such as ``# robocop: off``.
 
@@ -332,10 +335,12 @@ class KeywordSectionOutOfOrderRule(FixableRule):
 
     where section should be case-insensitive name from the list:
     documentation, tags, arguments, timeout, setup, keyword, teardown.
-    Order of not configured sections is ignored.
+    Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+    structures (such as ``FOR`` or ``IF``), variables and template data.
 
     The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
-    control structures and variables always keep their order, so the execution order does not change. Settings are not
+    control structures and variables always keep their order, so the execution order does not change. Comments directly
+    above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
     moved if it would require changing the line with the keyword name, if there are invalid or repeated settings, or
     if the lines to change contain disablers such as ``# robocop: off``.
 

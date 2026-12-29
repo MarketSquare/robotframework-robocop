@@ -96,3 +96,32 @@ Disabler Outside Changed Lines
     Log    first    # robocop: off=NAME02
     [Teardown]    Log    cleanup
     Log    second
+
+Comments Above Settings    # stays in the name line
+    # about the teardown
+    [Teardown]    Log    cleanup
+    # about the first call
+    Log    first
+    # about the tags
+    # in two lines
+    [Tags]    tag
+    FOR    ${item}    IN    a    b
+        Log    ${item}
+    END
+    # last comment
+
+Empty Lines Around Settings
+    [Teardown]    Log    cleanup
+
+    Log    first
+
+    [Tags]    tag
+
+    Log    second
+
+Separated Comment Above Teardown
+    Log    first
+    [Tags]    tag
+    # comment
+
+    [Teardown]    Log    cleanup

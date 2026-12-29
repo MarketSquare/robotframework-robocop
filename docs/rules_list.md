@@ -10285,12 +10285,14 @@ where section should be a case-insensitive name from the list:
 - keyword
 - teardown
 
-Order of not configured sections is ignored.
+Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+structures (such as ``FOR`` or ``IF``), variables and template data.
 
 ``metadata`` refers to the test case ``[Metadata]`` setting, which requires Robot Framework 7.5 or newer.
 
 The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
-control structures and variables always keep their order, so the execution order does not change. Settings are not
+control structures and variables always keep their order, so the execution order does not change. Comments directly
+above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
 moved if it would require changing the line with the test case name, if there are invalid or repeated settings, or
 if the lines to change contain disablers such as ``# robocop: off``.
 
@@ -10393,10 +10395,12 @@ To change the default order use following option:
 
 where section should be case-insensitive name from the list:
 documentation, tags, arguments, timeout, setup, keyword, teardown.
-Order of not configured sections is ignored.
+Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+structures (such as ``FOR`` or ``IF``), variables and template data.
 
 The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
-control structures and variables always keep their order, so the execution order does not change. Settings are not
+control structures and variables always keep their order, so the execution order does not change. Comments directly
+above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
 moved if it would require changing the line with the keyword name, if there are invalid or repeated settings, or
 if the lines to change contain disablers such as ``# robocop: off``.
 

@@ -264,6 +264,9 @@ class ReplaceWithVAR(Formatter):
             var_name = assign[0]
             if len(values) > 1:
                 var_name = "@" + var_name[1:]
+            elif var_name.startswith("$") and is_list_variable(values[0]):
+                # Set Variable returns a list here, but VAR would join its items into a string
+                return None
             return Var.from_params(
                 name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
             )

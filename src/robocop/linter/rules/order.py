@@ -312,10 +312,10 @@ def move_out_of_order_section_fix(rule: Rule, diag: Diagnostic, source_lines: li
     if not isinstance(order_id, int):
         return None
     start_line = diag.range.start.line
-    end_line = _section_end_line(source_lines, start_line)
+    end_line = diag.reported_arguments.get("section_end_line")
+    if not isinstance(end_line, int) or end_line < start_line:
+        end_line = _section_end_line(source_lines, start_line)
     if end_line is None or end_line < start_line:
-        return None
-    if not SECTION_HEADER_PATTERN.match(source_lines[start_line - 1].strip()):
         return None
     insert_line = None
     for previous_id, previous_start in previous_sections:
@@ -402,6 +402,7 @@ class SectionOutOfOrderRule(FixableRule):
         previous_order_ids: list[int],
         order_id: int,
         previous_sections: list[tuple[int, int]] | None = None,
+        section_end_line: int | None = None,
     ) -> None:
         if not self.enabled or not any(previous_id > order_id for previous_id in previous_order_ids):
             return
@@ -411,6 +412,7 @@ class SectionOutOfOrderRule(FixableRule):
             recommended_order=self.section_order_to_str(self.sections_order),
             order_id=order_id,
             previous_sections=previous_sections or [],
+            section_end_line=section_end_line,
             node=node,
             end_col=token.end_col_offset + 1,
         )

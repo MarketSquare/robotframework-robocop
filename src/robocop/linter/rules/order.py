@@ -315,7 +315,8 @@ def _section_end_line(source_lines: list[str], start_line: int) -> int | None:
 def move_out_of_order_section_fix(rule: Rule, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
     """Move the reported section above the sections that should follow it."""
     order_id = diag.reported_arguments.get("order_id")
-    previous_sections = diag.reported_arguments.get("previous_sections") or []
+    reported_sections = diag.reported_arguments.get("previous_sections")
+    previous_sections: list[tuple[int, int]] = reported_sections if isinstance(reported_sections, list) else []
     if not isinstance(order_id, int):
         return None
     start_line = diag.range.start.line

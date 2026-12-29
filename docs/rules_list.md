@@ -9288,7 +9288,7 @@ Supported RF version `All`
 
 Deprecated names: 0305
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -9307,6 +9307,12 @@ Incorrect code example:
 Correct code:
 
     Keyword Without Underscores
+
+The underscores can be replaced with spaces automatically with the ``--fix-unsafe`` option. The fix is unsafe
+because a call it rewrites can also be a call to a keyword with embedded arguments, where the changed text becomes
+the argument; telling them apart needs the project namespace, which the linter does not load here. The keyword
+definition and every call to it in the file are reported, so run the fix on the whole project when other files
+call the keyword.
 
 **Parameters**:
 
@@ -10251,7 +10257,7 @@ Supported RF version `All`
 
 Deprecated names: 0927
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -10282,6 +10288,10 @@ where section should be a case-insensitive name from the list:
 Order of not configured sections is ignored.
 
 ``metadata`` refers to the test case ``[Metadata]`` setting, which requires Robot Framework 7.5 or newer.
+
+The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
+control structures and variables always keep their order, so the execution order does not change. Settings are not
+moved if it would require changing the line with the test case name, or if there are invalid or repeated settings.
 
 Incorrect code example:
 
@@ -10363,7 +10373,7 @@ Supported RF version `All`
 
 Deprecated names: 0928
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -10383,6 +10393,10 @@ To change the default order use following option:
 where section should be case-insensitive name from the list:
 documentation, tags, arguments, timeout, setup, keyword, teardown.
 Order of not configured sections is ignored.
+
+The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
+control structures and variables always keep their order, so the execution order does not change. Settings are not
+moved if it would require changing the line with the keyword name, or if there are invalid or repeated settings.
 
 Incorrect code example:
 
@@ -10464,7 +10478,7 @@ Supported RF version `All`
 
 Deprecated names: 0809
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -10483,6 +10497,10 @@ To change the default order, use the following option:
     robocop check --configure section-out-of-order.sections_order=comma,separated,list,of,sections
 
 The order of not configured sections is ignored.
+
+The section can be moved to its recommended place automatically with the ``--fix`` option. The fix only runs
+when the section boundaries can be read from the source, that is when the next section header starts at the
+first column.
 
 Incorrect code example:
 

@@ -1,5 +1,24 @@
-Fixed 6 issues:
+actual_fixed${/}execution_order.robot:35:5 ORD01 'KEYWORD' is in wrong place of Test Case. Recommended order of elements in Test Cases: DOCUMENTATION, METADATA, TAGS, TIMEOUT, SETUP, TEMPLATE, KEYWORD, TEARDOWN
+    |
+ 33 |
+ 34 | Setting In Name Line    [Teardown]    Log    cleanup
+ 35 |     Log    not moved
+    |     ^^^ ORD01
+    |
+
+actual_fixed${/}execution_order.robot:39:5 ORD01 'KEYWORD' is in wrong place of Test Case. Recommended order of elements in Test Cases: DOCUMENTATION, METADATA, TAGS, TIMEOUT, SETUP, TEMPLATE, KEYWORD, TEARDOWN
+    |
+ 37 | Repeated Setting
+ 38 |     [Teardown]    Log    cleanup
+ 39 |     Log    not moved
+    |     ^^^ ORD01
+ 40 |     [Teardown]    Log    ignored
+    |
+
+Fixed 13 issues:
+- actual_fixed${/}execution_order.robot:
+    4 x ORD01 (test-case-section-out-of-order)
 - actual_fixed${/}test.robot:
     6 x ORD01 (test-case-section-out-of-order)
 
-Found 6 issues (6 fixed, 0 remaining).
+Found 15 issues (13 fixed, 2 remaining).

@@ -40,8 +40,8 @@ Setup After Template
 Template After Teardown
     [Documentation]    This is test Documentation
     [Template]    Do Stuff
-    [Teardown]    Teardown
     a    b
+    [Teardown]    Teardown
 
 
 *** Keywords ***

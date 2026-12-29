@@ -126,7 +126,9 @@ class NamesChecker(VisitorChecker):
         else:
             case_naming_rule = self.wrong_case_in_keyword_call
         normalized = naming.normalize_keyword_name(keyword_name, case_naming_rule.pattern, is_keyword_definition)
-        self.underscore_in_keyword_name.check(node, keyword_name, normalized)
+        self.underscore_in_keyword_name.check(
+            node, keyword_name, normalized, is_keyword_definition=is_keyword_definition
+        )
         case_naming_rule.check(node, keyword_name, normalized)
 
     def check_set_variable_keyword(self, node: KeywordCall) -> None:

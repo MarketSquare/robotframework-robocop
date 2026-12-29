@@ -128,6 +128,8 @@ class AmbiguousKeywordNameRule(Rule):
     Robot Framework resolves conflicts using the following order, which the rule follows as well:
 
     - a keyword defined in the file containing the call is always used,
+    - a keyword defined in the suite file is used before keywords from resource files, also for calls inside the
+      resource files. Such calls are not reported only if every suite importing the resource file defines the keyword,
     - keywords from resource files are used before keywords from libraries,
     - a keyword from a custom library is used before a keyword from a standard library, if only these two match,
     - a keyword without embedded arguments is used before keywords with embedded arguments matching the name.

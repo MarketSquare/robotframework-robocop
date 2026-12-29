@@ -180,11 +180,12 @@ class KeywordUsageChecker(ProjectChecker):
             Name of the resource file or library, or None if the call should not be reported.
 
         """
-        if keyword_usage.name_contains_variable or keyword_usage.is_template:
-            return None
-        name = keyword_usage.name_without_bdd_prefix
-        if "." in name:
-            return None  # already prefixed, or the name contains a dot and cannot be prefixed safely
+        if (
+            keyword_usage.name_contains_variable
+            or keyword_usage.is_template
+            or "." in keyword_usage.name_without_bdd_prefix
+        ):
+            return None  # cannot safely prefix a dynamic call, template or dotted name
         definitions = context.resolve_keyword(keyword_usage)
         if len(definitions) != 1:
             return None  # not defined in the project, or ambiguous
@@ -195,6 +196,10 @@ class KeywordUsageChecker(ProjectChecker):
         prefix = definition.library_name or definition.location.source.stem
         if normalize_robot_name(prefix) in self.missing_keyword_prefix.ignored_sources:
             return None
+        # Adding a prefix can bypass a suite keyword or hide a conflict with another imported resource.
+        for suite in context.importing_suites(keyword_usage.location.source):
+            if context.resolve_keyword(keyword_usage, namespace=suite.path) != definitions:
+                return None
         return prefix
 
     @staticmethod

@@ -75,3 +75,26 @@ class TestMissingKeywordPrefixFix:
         run(project, diff=True)
 
         assert (project / "test.robot").read_text() == SOURCE
+
+    @pytest.mark.parametrize("conflict", ["suite", "resource"])
+    def test_shared_resource_requires_same_target_in_every_suite(self, tmp_path, conflict):
+        (tmp_path / "login.resource").write_text(RESOURCE)
+        flow = tmp_path / "flow.resource"
+        source = (
+            "*** Settings ***\nResource    login.resource\n\n*** Keywords ***\nFlow\n    Login    user\n    Logout\n"
+        )
+        flow.write_text(source)
+        imports = "*** Settings ***\nResource    flow.resource\n"
+        tests = "\n*** Test Cases ***\nTest\n    Flow\n"
+        (tmp_path / "first.robot").write_text(imports + tests)
+        keyword = "*** Keywords ***\nLogin\n    Log    other keyword\n"
+        if conflict == "suite":
+            second = imports + tests + "\n" + keyword
+        else:
+            (tmp_path / "other.resource").write_text(keyword)
+            second = imports + "Resource    other.resource\n" + tests
+        (tmp_path / "second.robot").write_text(second)
+
+        run(tmp_path, fix=True)
+
+        assert flow.read_text() == source.replace("    Logout", "    login.Logout")

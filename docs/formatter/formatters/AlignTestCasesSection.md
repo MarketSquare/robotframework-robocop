@@ -293,6 +293,7 @@ Indented blocks (``FOR``, ``IF``, ``WHILE``, ``TRY..EXCEPT..``) are aligned inde
     ```
 
 Currently, inline IFs are ignored. Block headers (``FOR ${var} IN @{LIST}`` or ``IF  $condition``) are not aligned.
+If there is a comment between the assignment and the ``IF`` of an inline IF, the whole test is left as it is.
 
 ## Split too long lines
 

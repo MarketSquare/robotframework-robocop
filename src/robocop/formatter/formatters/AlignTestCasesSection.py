@@ -90,7 +90,7 @@ class AlignTestCasesSection(AlignKeywordsTestsSection):
     @skip_if_disabled
     def visit_TestCase(self, node: TestCase) -> TestCase:  # noqa: N802
         test_type = TEMPLATED if self.is_templated_test(node) else NON_TEMPLATED
-        if test_type not in self.test_types:
+        if test_type not in self.test_types or self.has_comment_before_inline_if(node):
             return node
         self.create_auto_widths_for_context(node)
         self.generic_visit(node)

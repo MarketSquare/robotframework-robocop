@@ -2,3 +2,4 @@ test.robot:21:5 [W] ORD02 'TEARDOWN' is in wrong place of Keyword. Recommended o
 test.robot:43:5 [W] ORD02 'TEARDOWN' is in wrong place of Keyword. Recommended order of elements in Keyword: TEARDOWN, KEYWORD
 
 Found 2 issues.
+2 fixable with the '--fix' option.

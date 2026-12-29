@@ -6,3 +6,4 @@ test.robot:37:5 [W] ORD01 'SETUP' is in wrong place of Test Case. Recommended or
 test.robot:43:5 [W] ORD01 'TEMPLATE' is in wrong place of Test Case. Recommended order of elements in Test Cases: DOCUMENTATION, METADATA, TAGS, TIMEOUT, SETUP, TEMPLATE, KEYWORD, TEARDOWN
 
 Found 6 issues.
+6 fixable with the '--fix' option.

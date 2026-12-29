@@ -52,3 +52,4 @@ test.robot:43:5 ORD01 'TEMPLATE' is in wrong place of Test Case. Recommended ord
     |
 
 Found 6 issues.
+6 fixable with the '--fix' option.

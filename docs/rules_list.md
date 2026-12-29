@@ -10291,7 +10291,8 @@ Order of not configured sections is ignored.
 
 The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
 control structures and variables always keep their order, so the execution order does not change. Settings are not
-moved if it would require changing the line with the test case name, or if there are invalid or repeated settings.
+moved if it would require changing the line with the test case name, if there are invalid or repeated settings, or
+if the lines to change contain disablers such as ``# robocop: off``.
 
 Incorrect code example:
 
@@ -10396,7 +10397,8 @@ Order of not configured sections is ignored.
 
 The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
 control structures and variables always keep their order, so the execution order does not change. Settings are not
-moved if it would require changing the line with the keyword name, or if there are invalid or repeated settings.
+moved if it would require changing the line with the keyword name, if there are invalid or repeated settings, or
+if the lines to change contain disablers such as ``# robocop: off``.
 
 Incorrect code example:
 

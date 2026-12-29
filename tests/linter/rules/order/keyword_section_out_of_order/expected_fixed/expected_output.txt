@@ -1,5 +1,15 @@
-Fixed 4 issues:
+actual_fixed${/}execution_order.robot:11:5 ORD02 'ARGUMENTS' is in wrong place of Keyword. Recommended order of elements in Keyword: DOCUMENTATION, TAGS, ARGUMENTS, TIMEOUT, SETUP, KEYWORD, TEARDOWN
+    |
+  9 | Invalid Arguments
+ 10 |     Log    not moved
+ 11 |     [Arguments]    ${a}=1    ${b}
+    |     ^^^^^^^^^^^ ORD02
+    |
+
+Fixed 6 issues:
+- actual_fixed${/}execution_order.robot:
+    1 x ORD02 (keyword-section-out-of-order)
 - actual_fixed${/}test.robot:
     4 x ORD02 (keyword-section-out-of-order)
 
-Found 4 issues (4 fixed, 0 remaining).
+Found 7 issues (6 fixed, 1 remaining).

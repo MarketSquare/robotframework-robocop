@@ -23,4 +23,4 @@ class TestRuleAcceptance(RuleAcceptance):
         )
 
     def test_fix(self):
-        self.check_rule_fix(src_files=["test.robot"])
+        self.check_rule_fix(src_files=["test.robot", "execution_order.robot"])

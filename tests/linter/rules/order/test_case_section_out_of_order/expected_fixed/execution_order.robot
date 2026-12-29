@@ -38,3 +38,61 @@ Repeated Setting
     [Teardown]    Log    cleanup
     Log    not moved
     [Teardown]    Log    ignored
+
+Teardown Before All Kinds Of Statements
+    Log    single line
+    Log
+    ...    multi line
+    IF    True    Log    inline if
+    FOR    ${item}    IN    a    b
+        Log    ${item}
+    END
+    IF    True
+        Log    if
+    ELSE
+        Log    else
+    END
+    Log    last
+    [Teardown]    Log    cleanup
+
+Settings Between All Kinds Of Statements
+    [Documentation]    Documentation
+    FOR    ${item}    IN    a    b
+        Log    ${item}
+    END
+    IF    True    Log    inline if
+    [Tags]    tag
+    Log
+    ...    multi line
+    Log    single line
+    [Teardown]    Log    cleanup
+
+Tags After Blocks
+    [Tags]    tag
+    IF    True    Log    inline if
+    Log    single line
+    FOR    ${item}    IN    a    b
+        Log    ${item}
+    END
+
+Suppressed Setting
+    [Tags]    tag
+    [Documentation]    not moved    # robocop: off=ORD01
+    [Teardown]    Log    cleanup
+    Log    not moved
+
+Setting In Disabled Block
+    # robocop: off=NAME02
+    [Teardown]    log    cleanup
+    # robocop: on=NAME02
+    Log    not moved
+
+Noqa In Changed Lines
+    [Teardown]    Log    cleanup
+    Log    not moved    # noqa
+    Log    not moved
+
+Disabler Outside Changed Lines
+    Log    first    # robocop: off=NAME02
+    Log    second
+    [Teardown]    Log    cleanup

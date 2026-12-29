@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import re
 from itertools import pairwise
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
 from robot.api import Token
 
 from robocop.linter import sonar_qube
 from robocop.linter.fix import Fix, FixApplicability, FixAvailability, TextEdit
 from robocop.linter.rules import FixableRule, Rule, RuleParam, RuleSeverity
+from robocop.linter.utils.disablers import may_contain_disablers
 
 if TYPE_CHECKING:
     from robot.parsing.model import Block
@@ -33,10 +34,15 @@ BODY_SETTINGS = frozenset(
 
 
 def report_out_of_order_settings(rule: Rule, node: Keyword | TestCase) -> None:
-    """Report ``rule`` for every setting or body item that breaks the expected order."""
+    """
+    Report ``rule`` for every setting or body item that breaks the expected order.
+
+    All issues from the same test case or keyword share one fix, which resolves all of them at once.
+    """
     expected_order = rule.sections_order
     max_order_indicator = -1
-    reordered_lines: list[tuple[int, int]] | None = None
+    fix: Fix | None = None
+    fix_created = False
     for subnode in node.body:
         try:
             subnode_type = subnode.type
@@ -46,16 +52,17 @@ def report_out_of_order_settings(rule: Rule, node: Keyword | TestCase) -> None:
             continue
         this_node_expected_order = expected_order.index(subnode_type)
         if this_node_expected_order < max_order_indicator:
-            if reordered_lines is None:
-                reordered_lines = get_reordered_lines(node, expected_order)
+            if not fix_created:
+                fix = move_out_of_order_settings_fix(rule, node, rule.checker.source_file.fix_source_lines)
+                fix_created = True
             error_node = subnode.data_tokens[0]
             rule.report(
                 section_name=subnode_type,
                 recommended_order=", ".join(expected_order),
-                reordered_lines=reordered_lines,
                 node=error_node,
                 col=error_node.col_offset + 1,
                 end_col=error_node.end_col_offset + 1,
+                fix=fix,
             )
         else:
             max_order_indicator = this_node_expected_order
@@ -113,6 +120,15 @@ def reorder_settings(body: list[Statement | Block], expected_order: list[str]) -
     return [item for _, item in reordered]
 
 
+def has_invalid_settings(body: list[Statement | Block]) -> bool:
+    """Check if any setting is invalid. Repeated settings are also parsed as errors."""
+    return any(
+        item.type == Token.ERROR or (item.type in BODY_SETTINGS and item.errors)
+        for item in body
+        if hasattr(item, "type")
+    )
+
+
 def get_reordered_lines(node: Keyword | TestCase, expected_order: list[str]) -> list[tuple[int, int]]:
     """
     Return line ranges of the items from the part of the body that needs to be changed, in the recommended order.
@@ -121,9 +137,7 @@ def get_reordered_lines(node: Keyword | TestCase, expected_order: list[str]) -> 
     of the test case or keyword. It is also empty if there are invalid or repeated settings: only the first of the
     repeated settings is used, and the execution fails in the line with the invalid one.
     """
-    item_types = [getattr(item, "type", None) for item in node.body]
-    settings = [item_type for item_type in item_types if item_type in BODY_SETTINGS - {Token.METADATA}]
-    if Token.ERROR in item_types or len(settings) != len(set(settings)):
+    if has_invalid_settings(node.body):
         return []
     current = [(item.lineno, item.end_lineno) for item in node.body]
     reordered = [(item.lineno, item.end_lineno) for item in reorder_settings(node.body, expected_order)]
@@ -138,18 +152,21 @@ def get_reordered_lines(node: Keyword | TestCase, expected_order: list[str]) -> 
     return reordered[changed[0] : changed[-1] + 1]
 
 
-def move_out_of_order_setting_fix(rule: Rule, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+def move_out_of_order_settings_fix(rule: Rule, node: Keyword | TestCase, source_lines: list[str]) -> Fix | None:
     """
-    Create a fix that moves the settings to their recommended places.
+    Create a fix that moves all settings from the test case or keyword to their recommended places.
 
-    All issues from the same test case or keyword share the same edit, which fixes all of them at once.
+    The fix is not available if the changed lines contain disablers, because moving the code could change what is
+    disabled.
     """
-    reordered_lines = cast("list[tuple[int, int]]", diag.reported_arguments["reordered_lines"])
+    reordered_lines = get_reordered_lines(node, rule.sections_order)
     if not reordered_lines:
+        return None
+    lines = [line for start, end in reordered_lines for line in source_lines[start - 1 : end]]
+    if may_contain_disablers(lines):
         return None
     start_line = min(start for start, _ in reordered_lines)
     end_line = max(end for _, end in reordered_lines)
-    lines = [line for start, end in reordered_lines for line in source_lines[start - 1 : end]]
     replacement = "".join(line if line.endswith("\n") else f"{line}\n" for line in lines)
     return Fix(
         edits=[TextEdit.replace_lines(rule.rule_id, rule.name, start_line, end_line, replacement)],
@@ -245,7 +262,8 @@ class TestCaseSectionOutOfOrderRule(FixableRule):
 
     The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
     control structures and variables always keep their order, so the execution order does not change. Settings are not
-    moved if it would require changing the line with the test case name, or if there are invalid or repeated settings.
+    moved if it would require changing the line with the test case name, if there are invalid or repeated settings, or
+    if the lines to change contain disablers such as ``# robocop: off``.
 
     Incorrect code example:
 
@@ -296,9 +314,9 @@ class TestCaseSectionOutOfOrderRule(FixableRule):
             return
         report_out_of_order_settings(self, node)
 
-    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
-        """Move settings to their recommended places."""
-        return move_out_of_order_setting_fix(self, diag, source_lines)
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:  # noqa: ARG002
+        """Return the fix created together with the issue."""
+        return diag.fix
 
 
 class KeywordSectionOutOfOrderRule(FixableRule):
@@ -318,7 +336,8 @@ class KeywordSectionOutOfOrderRule(FixableRule):
 
     The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
     control structures and variables always keep their order, so the execution order does not change. Settings are not
-    moved if it would require changing the line with the keyword name, or if there are invalid or repeated settings.
+    moved if it would require changing the line with the keyword name, if there are invalid or repeated settings, or
+    if the lines to change contain disablers such as ``# robocop: off``.
 
     Incorrect code example:
 
@@ -368,9 +387,9 @@ class KeywordSectionOutOfOrderRule(FixableRule):
             return
         report_out_of_order_settings(self, node)
 
-    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
-        """Move settings to their recommended places."""
-        return move_out_of_order_setting_fix(self, diag, source_lines)
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:  # noqa: ARG002
+        """Return the fix created together with the issue."""
+        return diag.fix
 
 
 SECTION_HEADER_PATTERN = re.compile(

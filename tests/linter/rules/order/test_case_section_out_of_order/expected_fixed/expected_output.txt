@@ -15,10 +15,36 @@ actual_fixed${/}execution_order.robot:39:5 ORD01 'KEYWORD' is in wrong place of 
  40 |     [Teardown]    Log    ignored
     |
 
-Fixed 13 issues:
+actual_fixed${/}execution_order.robot:82:5 ORD01 'KEYWORD' is in wrong place of Test Case. Recommended order of elements in Test Cases: DOCUMENTATION, METADATA, TAGS, TIMEOUT, SETUP, TEMPLATE, KEYWORD, TEARDOWN
+    |
+ 80 |     [Documentation]    not moved    # robocop: off=ORD01
+ 81 |     [Teardown]    Log    cleanup
+ 82 |     Log    not moved
+    |     ^^^ ORD01
+    |
+
+actual_fixed${/}execution_order.robot:88:5 ORD01 'KEYWORD' is in wrong place of Test Case. Recommended order of elements in Test Cases: DOCUMENTATION, METADATA, TAGS, TIMEOUT, SETUP, TEMPLATE, KEYWORD, TEARDOWN
+    |
+ 86 |     [Teardown]    log    cleanup
+ 87 |     # robocop: on=NAME02
+ 88 |     Log    not moved
+    |     ^^^ ORD01
+    |
+
+actual_fixed${/}execution_order.robot:93:5 ORD01 'KEYWORD' is in wrong place of Test Case. Recommended order of elements in Test Cases: DOCUMENTATION, METADATA, TAGS, TIMEOUT, SETUP, TEMPLATE, KEYWORD, TEARDOWN
+    |
+ 91 |     [Teardown]    Log    cleanup
+ 92 |     Log    not moved    # noqa
+ 93 |     Log    not moved
+    |     ^^^ ORD01
+    |
+
+Fixed 24 issues:
 - actual_fixed${/}execution_order.robot:
-    4 x ORD01 (test-case-section-out-of-order)
+    8 x ORD01 (test-case-section-out-of-order)
+- actual_fixed${/}indented_block.md:
+    1 x ORD01 (test-case-section-out-of-order)
 - actual_fixed${/}test.robot:
     6 x ORD01 (test-case-section-out-of-order)
 
-Found 15 issues (13 fixed, 2 remaining).
+Found 29 issues (24 fixed, 5 remaining).

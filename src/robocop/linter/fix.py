@@ -301,6 +301,8 @@ class FixApplier:
         """
         if not fixes:
             return False
+        # several issues can share the same fix, which should be applied only once
+        fixes = list({id(fix): fix for fix in fixes}.values())
         # Filter by applicability - SAFE always, UNSAFE only if allowed, MANUAL never
         allow_unsafe = source_file.config.linter.unsafe_fixes
         applicable_fixes = [

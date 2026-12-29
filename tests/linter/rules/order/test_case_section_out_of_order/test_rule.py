@@ -23,4 +23,21 @@ class TestRuleAcceptance(RuleAcceptance):
         )
 
     def test_fix(self):
-        self.check_rule_fix(src_files=["test.robot"])
+        self.check_rule_fix(src_files=["test.robot", "execution_order.robot", "indented_block.md"])
+
+    def test_fix_var(self):
+        test_dir = self.test_class_dir / "var_statement"
+        self.check_rule_fix(src_files=["test.robot"], test_dir=test_dir, test_on_version=">=7")
+
+    def test_fix_custom_order(self):
+        for name, order in (
+            ("teardown_keyword", "teardown,keyword"),
+            ("keyword_first", "keyword,documentation,tags,teardown"),
+            ("without_keyword", "documentation,tags"),
+        ):
+            self.check_rule_fix(
+                src_files=["test.robot"],
+                test_dir=self.test_class_dir / "custom_order",
+                expected_dir=f"expected_fixed_{name}",
+                configure=[f"{self.rule_name}.sections_order={order}"],
+            )

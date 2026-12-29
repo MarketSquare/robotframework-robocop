@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from robot.api import Token
@@ -8,80 +9,169 @@ from robot.api import Token
 from robocop.linter import sonar_qube
 from robocop.linter.fix import Fix, FixApplicability, FixAvailability, TextEdit
 from robocop.linter.rules import FixableRule, Rule, RuleParam, RuleSeverity
+from robocop.linter.utils.disablers import may_contain_disablers
 
 if TYPE_CHECKING:
+    from robot.parsing.model import Block
     from robot.parsing.model.blocks import Keyword, TestCase
-    from robot.parsing.model.statements import SectionHeader
+    from robot.parsing.model.statements import SectionHeader, Statement
 
     from robocop.linter.diagnostics import Diagnostic
 
 
+BODY_SETTINGS = frozenset(
+    {
+        Token.DOCUMENTATION,
+        Token.METADATA,
+        Token.TAGS,
+        Token.ARGUMENTS,
+        Token.TIMEOUT,
+        Token.SETUP,
+        Token.TEMPLATE,
+        Token.TEARDOWN,
+    }
+)
+NOT_EXECUTED = BODY_SETTINGS | {Token.RETURN, Token.COMMENT, Token.EOL, Token.ERROR}
+
+
+def is_executed(item: Statement | Block) -> bool:
+    """Check if the item is executed in place, for example a keyword call, control structure or template data."""
+    return getattr(item, "type", None) not in NOT_EXECUTED
+
+
+def get_item_order(item: Statement | Block, expected_order: list[str]) -> int | None:
+    """Return index of the item in the expected order. All executed items are ordered as the keyword."""
+    item_type = Token.KEYWORD if is_executed(item) else item.type
+    return expected_order.index(item_type) if item_type in expected_order else None
+
+
 def report_out_of_order_settings(rule: Rule, node: Keyword | TestCase) -> None:
-    """Report ``rule`` for every setting or body item that breaks the expected order."""
+    """
+    Report ``rule`` for every setting or body item that breaks the expected order.
+
+    All issues from the same test case or keyword share one fix, which resolves all of them at once.
+    """
     expected_order = rule.sections_order
     max_order_indicator = -1
-    ordered_nodes: list[tuple[int, int]] = []
+    fix: Fix | None = None
+    fix_created = False
     for subnode in node.body:
-        try:
-            subnode_type = subnode.type
-        except AttributeError:
+        this_node_expected_order = get_item_order(subnode, expected_order)
+        if this_node_expected_order is None:
             continue
-        if subnode_type not in expected_order:
-            continue
-        this_node_expected_order = expected_order.index(subnode_type)
         if this_node_expected_order < max_order_indicator:
-            error_node = subnode.data_tokens[0]
-            earlier = [end_line for order, end_line in ordered_nodes if order <= this_node_expected_order]
-            multiline_before = any(
-                other.end_lineno > other.lineno
-                for other in node.body[: node.body.index(subnode)]
-                if getattr(other, "end_lineno", None) is not None
-            )
+            if not fix_created:
+                fix = move_out_of_order_settings_fix(rule, node, rule.checker.source_file.fix_source_lines)
+                fix_created = True
+            error_node = getattr(subnode, "header", subnode).data_tokens[0]
             rule.report(
-                section_name=subnode_type,
+                section_name=expected_order[this_node_expected_order],
                 recommended_order=", ".join(expected_order),
-                target_line=max(earlier) if earlier else None,
-                block_start_line=node.lineno,
-                multiline_before=multiline_before,
-                node_lines=subnode.end_lineno - subnode.lineno + 1,
                 node=error_node,
                 col=error_node.col_offset + 1,
                 end_col=error_node.end_col_offset + 1,
+                fix=fix,
             )
         else:
             max_order_indicator = this_node_expected_order
-            ordered_nodes.append((this_node_expected_order, subnode.end_lineno))
 
 
-def move_out_of_order_setting_fix(rule: Rule, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+def reorder_settings(body: list[Statement | Block], expected_order: list[str]) -> list[Statement | Block]:
     """
-    Create a fix that moves the reported setting or body item to its recommended place.
+    Return the test case or keyword body with the settings moved to their recommended places.
 
-    The item is moved directly after the last item that is already in the recommended order and belongs before it.
-    Only items that take a single line are moved, since moving a multi-line item would need to keep its
-    continuation lines together.
+    Follows the OrderSettings formatter: settings are placed before or after the whole body, together with the comments
+    directly above them. Other items keep their relative order, so the execution order never changes.
+    If the order does not contain the keyword, settings are only swapped with each other.
     """
-    node_lines = diag.reported_arguments.get("node_lines")
-    target_line = diag.reported_arguments.get("target_line")
-    if node_lines != 1 or diag.reported_arguments.get("multiline_before"):
-        # moving a line over a multi-line item would change the order of the statements it carries
+    settings: list[tuple[int, list[Statement | Block]]] = []
+    # None marks the original place of the setting
+    others: list[Statement | Block | None] = []
+    comments: list[Statement | Block] = []
+    call_order = expected_order.index(Token.KEYWORD) if Token.KEYWORD in expected_order else None
+    # comments and empty lines following the settings placed after the body stay at the end
+    body_end = 0
+    after_seen = False
+    for item in body:
+        if getattr(item, "type", None) == Token.COMMENT:
+            comments.append(item)
+            continue
+        order = None if is_executed(item) else get_item_order(item, expected_order)
+        if order is None:
+            others += [*comments, item]
+            if is_executed(item) or not after_seen:
+                body_end = len(others)
+        else:
+            after_seen = after_seen or (call_order is not None and order > call_order)
+            settings.append((order, [*comments, item]))
+            others.append(None)
+        comments = []
+    others += comments
+    settings.sort(key=lambda setting: setting[0])
+
+    if call_order is None:
+        ordered = iter(settings)
+        return [item for other in others for item in (next(ordered)[1] if other is None else [other])]
+    before = [item for order, items in settings if order < call_order for item in items]
+    after = [item for order, items in settings if order > call_order for item in items]
+    main_body = [item for item in others[:body_end] if item is not None]
+    trailing = [item for item in others[body_end:] if item is not None]
+    return before + main_body + after + trailing
+
+
+def has_invalid_settings(body: list[Statement | Block]) -> bool:
+    """Check if any setting is invalid. Repeated settings are also parsed as errors."""
+    return any(
+        item.type == Token.ERROR or (item.type in BODY_SETTINGS and item.errors)
+        for item in body
+        if hasattr(item, "type")
+    )
+
+
+def get_reordered_lines(node: Keyword | TestCase, expected_order: list[str]) -> list[tuple[int, int]]:
+    """
+    Return line ranges of the items from the part of the body that needs to be changed, in the recommended order.
+
+    The list is empty if the lines cannot be safely moved, for example if the item is in the same line as the name
+    of the test case or keyword. It is also empty if there are invalid or repeated settings: only the first of the
+    repeated settings is used, and the execution fails in the line with the invalid one.
+    """
+    if has_invalid_settings(node.body):
+        return []
+    # comment in the same line as the name always stays there
+    body = [item for item in node.body if item.lineno != node.lineno or getattr(item, "type", None) != Token.COMMENT]
+    current = [(item.lineno, item.end_lineno) for item in body]
+    reordered = [(item.lineno, item.end_lineno) for item in reorder_settings(body, expected_order)]
+    changed = [index for index, (old, new) in enumerate(zip(current, reordered, strict=True)) if old != new]
+    if not changed:
+        return []
+    current = current[changed[0] : changed[-1] + 1]
+    if current[0][0] <= node.lineno:
+        return []
+    if any(following[0] != previous[1] + 1 for previous, following in pairwise(current)):
+        return []
+    return reordered[changed[0] : changed[-1] + 1]
+
+
+def move_out_of_order_settings_fix(rule: Rule, node: Keyword | TestCase, source_lines: list[str]) -> Fix | None:
+    """
+    Create a fix that moves all settings from the test case or keyword to their recommended places.
+
+    The fix is not available if the changed lines contain disablers, because moving the code could change what is
+    disabled.
+    """
+    reordered_lines = get_reordered_lines(node, rule.sections_order)
+    if not reordered_lines:
         return None
-    if not isinstance(target_line, int):
-        target_line = diag.reported_arguments.get("block_start_line")
-    node_start = diag.range.start.line
-    if not isinstance(target_line, int) or target_line < 1 or target_line >= node_start:
+    lines = [line for start, end in reordered_lines for line in source_lines[start - 1 : end]]
+    if may_contain_disablers(lines):
         return None
-    span = source_lines[target_line:node_start]
-    if len(span) < 2 or not span[-1].strip():
-        return None
-    moved = span[-1].rstrip("\n")
-    rest = [line.rstrip("\n") for line in span[:-1]]
-    replacement = "\n".join([moved, *rest]) + "\n"
-    edit = TextEdit.replace_lines(rule.rule_id, rule.name, target_line + 1, node_start, replacement)
-    section_name = str(diag.reported_arguments["section_name"])
+    start_line = min(start for start, _ in reordered_lines)
+    end_line = max(end for _, end in reordered_lines)
+    replacement = "".join(line if line.endswith("\n") else f"{line}\n" for line in lines)
     return Fix(
-        edits=[edit],
-        message=f"Move '{section_name}' to its recommended place",
+        edits=[TextEdit.replace_lines(rule.rule_id, rule.name, start_line, end_line, replacement)],
+        message="Move settings to their recommended places",
         applicability=FixApplicability.SAFE,
     )
 
@@ -167,12 +257,16 @@ class TestCaseSectionOutOfOrderRule(FixableRule):
     - keyword
     - teardown
 
-    Order of not configured sections is ignored.
+    Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+    structures (such as ``FOR`` or ``IF``), variables and template data.
 
     ``metadata`` refers to the test case ``[Metadata]`` setting, which requires Robot Framework 7.5 or newer.
 
-    The settings can be reordered automatically with the ``--fix`` option. Items that take more than one line are
-    reported but not moved.
+    The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
+    control structures and variables always keep their order, so the execution order does not change. Comments directly
+    above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
+    moved if it would require changing the line with the test case name, if there are invalid or repeated settings, or
+    if the lines to change contain disablers such as ``# robocop: off``.
 
     Incorrect code example:
 
@@ -223,9 +317,9 @@ class TestCaseSectionOutOfOrderRule(FixableRule):
             return
         report_out_of_order_settings(self, node)
 
-    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
-        """Move the setting or body item to its recommended place."""
-        return move_out_of_order_setting_fix(self, diag, source_lines)
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:  # noqa: ARG002
+        """Return the fix created together with the issue."""
+        return diag.fix
 
 
 class KeywordSectionOutOfOrderRule(FixableRule):
@@ -241,10 +335,14 @@ class KeywordSectionOutOfOrderRule(FixableRule):
 
     where section should be case-insensitive name from the list:
     documentation, tags, arguments, timeout, setup, keyword, teardown.
-    Order of not configured sections is ignored.
+    Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+    structures (such as ``FOR`` or ``IF``), variables and template data.
 
-    The settings can be reordered automatically with the ``--fix`` option. Items that take more than one line are
-    reported but not moved.
+    The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
+    control structures and variables always keep their order, so the execution order does not change. Comments directly
+    above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
+    moved if it would require changing the line with the keyword name, if there are invalid or repeated settings, or
+    if the lines to change contain disablers such as ``# robocop: off``.
 
     Incorrect code example:
 
@@ -294,9 +392,9 @@ class KeywordSectionOutOfOrderRule(FixableRule):
             return
         report_out_of_order_settings(self, node)
 
-    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
-        """Move the setting or body item to its recommended place."""
-        return move_out_of_order_setting_fix(self, diag, source_lines)
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:  # noqa: ARG002
+        """Return the fix created together with the issue."""
+        return diag.fix
 
 
 SECTION_HEADER_PATTERN = re.compile(

@@ -29,6 +29,9 @@ Inline IF set with two assign two args
     IF    True
         VAR    ${many}    value
         VAR    ${vars} =    value
+    ELSE
+        VAR    ${many}    ${None}
+        VAR    ${vars} =    ${None}
     END
 
 Catenate

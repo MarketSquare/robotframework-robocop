@@ -53,6 +53,8 @@ class ReplaceWithVAR(Formatter):
         "setglobalvariable": "global",
     }
     SUPPORTS_CHILDREN_ARG = "setsuitevariable"
+    # values assigned by Robot Framework if no branch of inline IF is run
+    INLINE_IF_DEFAULTS = {"$": "${None}", "@": "@{EMPTY}", "&": "&{EMPTY}"}
 
     def __init__(
         self,
@@ -102,6 +104,8 @@ class ReplaceWithVAR(Formatter):
     def visit_If(self, node: If) -> If:  # noqa: N802,PLR0915  TODO
         if not self.is_inline_if(node):
             return self.generic_visit(node)
+        if self.assign_is_item_access(node.assign):
+            return node
         indent = node.header.get_token(Token.SEPARATOR).value
         block_indent = indent + self.formatting_config.indent
         block_indent_token = Token(Token.SEPARATOR, block_indent)
@@ -125,7 +129,7 @@ class ReplaceWithVAR(Formatter):
                     branch_statement = self.SET_KW[kw_name](branch_statement, kw_name, block_indent, node.assign)
                     if branch_statement is None:
                         return node
-                    self.restore_comments(branch_statement, comments, block_indent)
+                    branch_statement = self.restore_comments(branch_statement, comments, block_indent)
                     modified = True
                 else:
                     if node.assign:
@@ -147,9 +151,9 @@ class ReplaceWithVAR(Formatter):
                     header = ElseHeader.from_params(indent=indent)
             else:
                 header = IfHeader.from_params(condition=source_node.header.condition, indent=indent)
-            if not isinstance(branch_statement, list):
+            if not isinstance(branch_statement, (list, tuple)):
                 branch_statement = [branch_statement]
-            if_node = If(header=header, body=branch_statement)
+            if_node = If(header=header, body=list(branch_statement))
             if head:
                 tail.orelse = if_node  # type: ignore[union-attr]
             else:
@@ -159,9 +163,23 @@ class ReplaceWithVAR(Formatter):
             tail = if_node
             if not source_node:
                 break
-        if modified:
-            return head
-        return node
+        if node.assign and not isinstance(tail.header, ElseHeader):
+            tail.orelse = self.create_missing_else(node.assign, indent, block_indent)
+        return head if modified else node
+
+    def create_missing_else(self, assign: list[str], indent: str, block_indent: str) -> If:
+        scope = "LOCAL" if self.explicit_local else None
+        variables = [
+            Var.from_params(
+                name=name,
+                value=self.INLINE_IF_DEFAULTS[name[0]],
+                separator=self.formatting_config.separator,
+                indent=block_indent,
+                scope=scope,
+            )
+            for name in assign
+        ]
+        return If(header=ElseHeader.from_params(indent=indent), body=variables)
 
     def is_inline_if(self, node: If) -> bool:
         return isinstance(node.header, InlineIfHeader)
@@ -179,7 +197,8 @@ class ReplaceWithVAR(Formatter):
     ) -> If | Var | list[Var] | tuple[Comment, If] | tuple[Comment, Var] | tuple[Comment, ...]:
         if not comments:
             return node
-        if len(comments) == 1:
+        nodes = node if isinstance(node, list) else [node]  # list of VARs if there are several variables
+        if len(comments) == 1 and len(nodes) == 1:
             # insert comment between last data token and EOL
             if hasattr(node, "header"):  # i.e. from Set Variable If -> IF
                 node.header.tokens = [
@@ -194,7 +213,7 @@ class ReplaceWithVAR(Formatter):
         comment_nodes = [
             Comment.from_params(comment=comment, indent=indent) for comment in self.merge_comment_values(comments)
         ]
-        return *comment_nodes, node
+        return *comment_nodes, *nodes
 
     @staticmethod
     def merge_comment_values(comments: list[Token]) -> list[str]:

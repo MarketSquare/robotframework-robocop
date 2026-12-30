@@ -20,3 +20,4 @@ test.robot:33:1 [W] NAME08 Section variable '${@{VAR}[1]my_var}' name is not upp
 test.robot:34:1 [W] NAME08 Section variable '${@{VAR}[1]my_var&{var.param}}' name is not uppercase
 
 Found 20 issues.
+20 fixable with the '--fix' option.

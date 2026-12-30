@@ -9,3 +9,4 @@ test.robot:14:1 [W] NAME08 Section variable '${my_var}' name is not uppercase
 test.robot:21:1 [W] NAME08 Section variable '@{var4}' name is not uppercase
 
 Found 9 issues.
+9 fixable with the '--fix' option.

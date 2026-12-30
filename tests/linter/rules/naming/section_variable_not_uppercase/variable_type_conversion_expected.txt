@@ -3,3 +3,4 @@ variable_type_conversion.robot:8:1 [W] NAME08 Section variable '@{HIGH low: int}
 variable_type_conversion.robot:10:1 [W] NAME08 Section variable '&{DATes: date}' name is not uppercase
 
 Found 3 issues.
+3 fixable with the '--fix' option.

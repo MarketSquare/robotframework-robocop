@@ -17,6 +17,9 @@ class TestRuleAcceptance(RuleAcceptance):
         # RF3 doesn't recognize nested variables in Variables section
         self.check_rule(src_files=["test.robot"], expected_file="expected_output_rf3.txt", test_on_version="==3.*")
 
+    def test_fix(self):
+        self.check_rule_fix(src_files=["test.robot"])
+
     def test_variable_type_conversion(self):
         self.check_rule(
             src_files=["variable_type_conversion.robot"],

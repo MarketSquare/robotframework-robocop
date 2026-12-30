@@ -7,6 +7,8 @@ import re
 from typing import TYPE_CHECKING
 
 from robot.api import Token
+from robot.errors import VariableError
+from robot.variables.search import search_variable
 
 from robocop.files import is_init_file
 from robocop.linter import sonar_qube
@@ -15,6 +17,7 @@ from robocop.linter.rules import FixableRule, Rule, RuleParam, RuleSeverity
 from robocop.linter.utils import misc as utils
 from robocop.parsing.run_keywords import BDD_PREFIXES, is_bdd_prefix
 from robocop.parsing.string_operations import StringPart, get_unmasked_string, map_string_to_mask
+from robocop.parsing.variables import VariableMatches  # type: ignore[attr-defined]
 from robocop.version_handling import ROBOT_VERSION
 
 if TYPE_CHECKING:
@@ -116,6 +119,46 @@ def capitalize_keyword_name(keyword_name: str, *, first_word_only: bool) -> str:
                 capitalized.append(char)
             word_start = False
     return "".join(capitalized)
+
+
+def replace_underscores_with_spaces(name: str) -> str:
+    """
+    Replace underscores with spaces, leaving embedded variables such as ``${name}`` untouched.
+
+    Whitespace around the underscores is collapsed too: two spaces would be read as a cell separator, so
+    ``No_ Operation`` has to become ``No Operation`` and not ``No  Operation``.
+    """
+    return "".join(
+        part if part_type == StringPart.MASKED else re.sub(r"[ \t]*_+[ \t]*", " ", part)
+        for part, part_type in map_string_to_mask(name)
+    ).strip()
+
+
+def rename_without_underscores(keyword_name: str, *, is_definition: bool) -> str | None:
+    """
+    Return ``keyword_name`` with its underscores replaced by spaces, or ``None`` when it cannot be renamed safely.
+
+    The name is left alone when the rewrite would produce an empty name, a name that parses as control-flow syntax
+    instead of a keyword, or when the library prefix would be computed across an embedded variable.
+    """
+    start = 0 if is_definition else keyword_name_start(keyword_name)
+    if _masked_before(keyword_name, start):
+        return None
+    new_name = keyword_name[:start] + replace_underscores_with_spaces(keyword_name[start:])
+    new_keyword = new_name[start:].strip()
+    if new_name == keyword_name or not new_keyword or new_keyword.lower() in RESERVED_WORDS:
+        return None
+    return new_name
+
+
+def _masked_before(name: str, start: int) -> bool:
+    """Return ``True`` when a masked span such as ``${...}`` starts before ``start``."""
+    position = 0
+    for part, part_type in map_string_to_mask(name):
+        if part_type == StringPart.MASKED and position < start:
+            return True
+        position += len(part)
+    return False
 
 
 def keyword_name_start(keyword_name: str) -> int:
@@ -423,7 +466,7 @@ class KeywordNameIsReservedWordRule(Rule):
         return True
 
 
-class UnderscoreInKeywordNameRule(Rule):
+class UnderscoreInKeywordNameRule(FixableRule):
     """
     Underscores in keyword name.
 
@@ -437,6 +480,12 @@ class UnderscoreInKeywordNameRule(Rule):
 
         Keyword Without Underscores
 
+    The underscores can be replaced with spaces automatically with the ``--unsafe-fixes`` option. The fix is unsafe
+    because a call it rewrites can also be a call to a keyword with embedded arguments, where the changed text becomes
+    the argument; telling them apart needs the project namespace, which the linter does not load here. The keyword
+    definition and every call to it in the file are reported, so run the fix on the whole project when other files
+    call the keyword.
+
     """
 
     name = "underscore-in-keyword-name"
@@ -444,20 +493,42 @@ class UnderscoreInKeywordNameRule(Rule):
     message = "Underscores in keyword name '{keyword_name}'"
     severity = RuleSeverity.WARNING
     added_in_version = "1.0.0"
+    fix_availability = FixAvailability.ALWAYS
     sonar_qube_attrs = sonar_qube.SonarQubeAttributes(
         clean_code=sonar_qube.CleanCodeAttribute.IDENTIFIABLE, issue_type=sonar_qube.SonarQubeIssueType.CODE_SMELL
     )
     deprecated_names = ("0305",)
     fix_suggestion = "Replace underscores with spaces (e.g., 'My Keyword' instead of 'My_Keyword')."
 
-    def check(self, node: Node, keyword_name: str, normalized: str) -> None:
+    def check(self, node: Node, keyword_name: str, normalized: str, is_keyword_definition: bool = False) -> None:
         if "_" not in normalized:
             return
         self.report(
             keyword_name=keyword_name,
+            is_keyword_definition=is_keyword_definition,
             node=node,
             col=node.col_offset + 1,
             end_col=node.col_offset + len(keyword_name.rstrip()) + 1,
+        )
+
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+        """Replace the underscores in the keyword name with spaces."""
+        keyword_name = str(diag.reported_arguments["keyword_name"])
+        line = source_lines[diag.range.start.line - 1]
+        if (
+            diag.range.start.line != diag.range.end.line
+            or line[diag.range.start.character - 1 : diag.range.end.character - 1] != keyword_name
+        ):
+            return None
+        is_definition = bool(diag.reported_arguments.get("is_keyword_definition"))
+        new_name = rename_without_underscores(keyword_name, is_definition=is_definition)
+        if new_name is None:
+            return None
+        edit = TextEdit.replace_at_range(self.rule_id, self.name, diag.range, new_name)
+        return Fix(
+            edits=[edit],
+            message=f"Rename '{keyword_name}' to '{new_name}'",
+            applicability=FixApplicability.UNSAFE,
         )
 
 
@@ -617,7 +688,46 @@ class NotCapitalizedTestCaseTitleRule(Rule):
             break
 
 
-class SectionVariableNotUppercaseRule(Rule):
+VARIABLE_NAME_DELIMITERS = frozenset(".[(:")
+
+
+def _uppercase_name_part(name: str) -> str:
+    """Uppercase the name, leaving item access, extended syntax and type conversion untouched."""
+    for index, char in enumerate(name):
+        if char in VARIABLE_NAME_DELIMITERS:
+            return name[:index].upper() + name[index:]
+    return name.upper()
+
+
+def is_uppercase_variable_name(name: str) -> bool:
+    """Check the same way the rule does: the name without type conversion has to be uppercase."""
+    try:
+        base = search_variable(name).base
+    except VariableError:
+        return True
+    if not base:
+        return True
+    return utils.remove_variable_type_conversion(base).isupper()
+
+
+def uppercase_variable_name(name: str) -> str:
+    """Uppercase the parts of a variable name, keeping nested variables, item access and types as they are."""
+    try:
+        matches = list(VariableMatches(name))
+    except VariableError:
+        return name
+    if not matches:
+        return _uppercase_name_part(name)
+    parts = []
+    for match in matches:
+        parts.append(_uppercase_name_part(match.before))
+        parts.append(f"{match.name[:2]}{uppercase_variable_name(match.base)}}}")
+        parts.extend(f"[{item}]" for item in match.items)
+    parts.append(_uppercase_name_part(matches[-1].after))
+    return "".join(parts)
+
+
+class SectionVariableNotUppercaseRule(FixableRule):
     """
     Section variable name is not uppercase.
 
@@ -631,6 +741,10 @@ class SectionVariableNotUppercaseRule(Rule):
         *** Variables ***
         ${SECTION_VARIABLE}    value
 
+    The fix uppercases the variable name. Nested variables are uppercased with it, while item access such as
+    ``${dict}[key]``, extended syntax such as ``&{dict.attr}`` and type conversion such as ``${count: int}`` are
+    left as they are, because a dictionary key and a type name are case sensitive.
+
     """
 
     name = "section-variable-not-uppercase"
@@ -643,6 +757,8 @@ class SectionVariableNotUppercaseRule(Rule):
         clean_code=sonar_qube.CleanCodeAttribute.IDENTIFIABLE, issue_type=sonar_qube.SonarQubeIssueType.CODE_SMELL
     )
     deprecated_names = ("0309",)
+    fix_availability = FixAvailability.ALWAYS
+    fix_suggestion = "Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}')."
 
     def check(self, token: Token, var_name: str) -> None:
         # in Variables section, everything needs to be in uppercase
@@ -654,6 +770,28 @@ class SectionVariableNotUppercaseRule(Rule):
             lineno=token.lineno,
             col=token.col_offset + 1,
             end_col=token.col_offset + len(token.value) + 1,
+        )
+
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+        """Uppercase the variable name, keeping item access, nested variables and types as they are."""
+        variable_name = str(diag.reported_arguments["variable_name"])
+        line = source_lines[diag.range.start.line - 1]
+        if diag.range.start.line != diag.range.end.line:
+            return None
+        current = line[diag.range.start.character - 1 : diag.range.end.character - 1]
+        if current.strip() != variable_name:
+            return None
+        new_name = uppercase_variable_name(variable_name)
+        # a lowercase dictionary attribute such as &{dict.attr} keeps its case, so the name can stay non-uppercase
+        if new_name == variable_name or not is_uppercase_variable_name(new_name):
+            return None
+        prefix = current[: len(current) - len(current.lstrip())]
+        suffix = current[len(current.rstrip()) :]
+        edit = TextEdit.replace_at_range(self.rule_id, self.name, diag.range, f"{prefix}{new_name}{suffix}")
+        return Fix(
+            edits=[edit],
+            message=f"Rename '{variable_name}' to '{new_name}'",
+            applicability=FixApplicability.SAFE,
         )
 
 

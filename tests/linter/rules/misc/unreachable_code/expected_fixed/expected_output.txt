@@ -1,0 +1,5 @@
+Fixed 14 issues:
+- actual_fixed${/}test.robot:
+    13 x MISC10 (unreachable-code)
+
+Found 14 issues (14 fixed, 0 remaining).

@@ -698,6 +698,8 @@ class InlineIfCanBeUsedRule(FixableRule):
             # IF with one branch and assign require ELSE to be valid, better to ignore it
             or getattr(node.body[0], "assign", None)
             or not isinstance(node.body[0], (KeywordCall, utils.RETURN_CLASSES.return_class, Break, Continue))
+            # IF, ELSE IF and ELSE used by the keyword would become part of the inline IF
+            or InlineIfConverter.contains_if_marker(node.body[0])
         ):
             return
         min_possible = tokens_length(node.header.tokens) + tokens_length(node.body[0].tokens[1:]) + 2
@@ -738,7 +740,18 @@ class InlineIfCanBeUsedRule(FixableRule):
         )
 
 
-class UnreachableCodeRule(Rule):
+def unreachable_code_end_line(body: list[Node], start_index: int) -> int | None:
+    """Return the last line of the code that never runs after the statement at start_index."""
+    end_line = None
+    for child in body[start_index:]:
+        if isinstance(child, Teardown):
+            break
+        if not isinstance(child, (EmptyLine, Comment)):
+            end_line = child.end_lineno or child.lineno
+    return end_line
+
+
+class UnreachableCodeRule(FixableRule):
     """
     Unreachable code.
 
@@ -759,6 +772,9 @@ class UnreachableCodeRule(Rule):
             RETURN
             Log    Unreachable log
 
+    The fix removes the unreachable code, up to the end of the block. A ``[Teardown]`` in that range is kept,
+    because it still runs after ``RETURN``, ``BREAK`` or ``CONTINUE``.
+
     """
 
     name = "unreachable-code"
@@ -773,12 +789,15 @@ class UnreachableCodeRule(Rule):
     )
     deprecated_names = ("0917",)
 
+    fix_availability = FixAvailability.ALWAYS
+    fix_suggestion = "Remove the unreachable code."
+
     def check(self, node: Block) -> None:
         """Report statements placed after RETURN, BREAK or CONTINUE."""
         if not self.enabled:
             return
         statement_node = None
-        for child in node.body:
+        for index, child in enumerate(node.body):
             if isinstance(child, (utils.RETURN_CLASSES.return_class, Break, Continue)):
                 statement_node = child
             elif not isinstance(child, (EmptyLine, Comment, Teardown)) and statement_node is not None:
@@ -787,11 +806,25 @@ class UnreachableCodeRule(Rule):
                 code_after_statement = reported_node.data_tokens[0]
                 self.report(
                     statement=token.value,
+                    remove_end_lineno=unreachable_code_end_line(node.body, index),
                     node=reported_node,
                     col=code_after_statement.col_offset + 1,
                     end_col=reported_node.end_col_offset,
                 )
                 statement_node = None
+
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+        """Remove the unreachable code up to the end of the block."""
+        end_line = diag.reported_arguments.get("remove_end_lineno")
+        start_line = diag.range.start.line
+        if not isinstance(end_line, int) or not 1 <= start_line <= end_line <= len(source_lines):
+            return None
+        edit = TextEdit.replace_lines(self.rule_id, self.name, start_line, end_line, "")
+        return Fix(
+            edits=[edit],
+            message="Remove the unreachable code",
+            applicability=FixApplicability.SAFE,
+        )
 
 
 class MultilineInlineIfRule(Rule):

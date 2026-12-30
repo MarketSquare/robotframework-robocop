@@ -5,6 +5,7 @@ test.robot:14:9 MISC10 Unreachable code after RETURN statement
  14 |         Keyword
     |         ^^^^^^^ MISC10
  15 |     END
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:62:9 MISC10 Unreachable code after RETURN statement
@@ -15,6 +16,7 @@ test.robot:62:9 MISC10 Unreachable code after RETURN statement
     |         ^^^^^^^ MISC10
  63 |     END
  64 |     WHILE    $condition
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:66:9 MISC10 Unreachable code after RETURN statement
@@ -25,6 +27,7 @@ test.robot:66:9 MISC10 Unreachable code after RETURN statement
     |         ^^^^^^^ MISC10
  67 |     END
  68 |     FOR    ${var}    IN RANGE  10
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:70:9 MISC10 Unreachable code after RETURN statement
@@ -35,6 +38,7 @@ test.robot:70:9 MISC10 Unreachable code after RETURN statement
     |         ^^^^^^^ MISC10
  71 |     END
  72 |     TRY
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:74:9 MISC10 Unreachable code after RETURN statement
@@ -45,6 +49,7 @@ test.robot:74:9 MISC10 Unreachable code after RETURN statement
     |         ^^^^^^^ MISC10
  75 |     EXCEPT
  76 |         RETURN
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:77:9 MISC10 Unreachable code after RETURN statement
@@ -55,6 +60,7 @@ test.robot:77:9 MISC10 Unreachable code after RETURN statement
     |         ^^^^^^^ MISC10
  78 |     FINALLY
  79 |         RETURN
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:80:9 MISC10 Unreachable code after RETURN statement
@@ -65,6 +71,7 @@ test.robot:80:9 MISC10 Unreachable code after RETURN statement
     |         ^^^^^^^^^^^^^^^ MISC10
  81 |     END
  82 |     RETURN
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:83:5 MISC10 Unreachable code after RETURN statement
@@ -75,6 +82,7 @@ test.robot:83:5 MISC10 Unreachable code after RETURN statement
     |     ^^^^^^^^^^^^ MISC10
  84 |     FOR    ${var}    IN    @{LIST}
  85 |         RETURN
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:86:9 MISC10 Unreachable code after RETURN statement
@@ -85,6 +93,7 @@ test.robot:86:9 MISC10 Unreachable code after RETURN statement
     |         ^^^^^^^ MISC10
  87 |         RETURN
  88 |     END
+    | Suggestion: Remove the unreachable code.
     |
 
 test.robot:106:13 MISC10 Unreachable code after CONTINUE statement
@@ -95,6 +104,7 @@ test.robot:106:13 MISC10 Unreachable code after CONTINUE statement
      |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ MISC10
  107 |         END
  108 |         BREAK
+     | Suggestion: Remove the unreachable code.
      |
 
 test.robot:109:9 MISC10 Unreachable code after BREAK statement
@@ -105,6 +115,7 @@ test.robot:109:9 MISC10 Unreachable code after BREAK statement
      |         ^^^^^^^^^^^^^^^^^^^^^^ MISC10
  110 |     END
  111 |     RETURN
+     | Suggestion: Remove the unreachable code.
      |
 
 test.robot:112:5 MISC10 Unreachable code after RETURN statement
@@ -113,6 +124,7 @@ test.robot:112:5 MISC10 Unreachable code after RETURN statement
  111 |     RETURN
  112 |     Log    Unreachable log
      |     ^^^^^^^^^^^^^^^^^^^^^^ MISC10
+     | Suggestion: Remove the unreachable code.
      |
 
 test.robot:118:13 MISC10 Unreachable code after BREAK statement
@@ -123,6 +135,7 @@ test.robot:118:13 MISC10 Unreachable code after BREAK statement
      |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ MISC10
  119 |             Log  ${animal}  # should not report here
  120 |         END
+     | Suggestion: Remove the unreachable code.
      |
 
 test.robot:123:5 MISC10 Unreachable code after RETURN statement
@@ -131,6 +144,8 @@ test.robot:123:5 MISC10 Unreachable code after RETURN statement
  122 |     RETURN
  123 |     IF    $condition    RETURN
      |     ^^^^^^^^^^^^^^^ MISC10
+     | Suggestion: Remove the unreachable code.
      |
 
 Found 14 issues.
+14 fixable with the '--fix' option.

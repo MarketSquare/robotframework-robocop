@@ -283,6 +283,25 @@ def _run_keyword_if_create_keywords(
     return [_run_keyword_if_args_to_keyword(arg_tokens, assign, indent, separator)]
 
 
+def _run_keyword_if_comments(node: KeywordCall, branches: list[list[Token]]) -> list[list[Token]]:
+    """Return the comments of each branch, from its first token up to the first token of the next branch."""
+    positions = {id(token): index for index, token in enumerate(node.tokens)}
+    # the ELSE branch that is added for assigned variables is not in the original call
+    starts = [positions.get(id(branch[0]), len(node.tokens)) for branch in branches]
+    return [
+        get_comments(node.tokens[start:end])
+        for start, end in zip([0, *starts[1:]], [*starts[1:], len(node.tokens)], strict=True)
+    ]
+
+
+def _append_comments(statement: Statement, comments: list[Token], separator: str) -> None:
+    """Add the comments to the end of the statement."""
+    *tokens, eol = statement.tokens
+    for comment in comments:
+        tokens.extend([Token(Token.SEPARATOR, separator), comment])
+    statement.tokens = (*tokens, eol)
+
+
 def run_keyword_if_to_branched(
     node: KeywordCall, separator: str, indent: str, negate: bool = False
 ) -> If | KeywordCall:
@@ -291,6 +310,7 @@ def run_keyword_if_to_branched(
 
     ``separator`` is the whitespace used between tokens, ``indent`` is the extra indentation added to the block body.
     When ``negate`` is set (``Run Keyword Unless``) the ``IF`` condition is wrapped in ``not (...)``.
+    Comments are kept at the end of the last keyword call in their branch.
     The original ``node`` is returned unchanged when it cannot be safely converted.
     """
     base_separator = node.tokens[0]
@@ -300,12 +320,16 @@ def run_keyword_if_to_branched(
         return node
     end = End([base_separator, Token(Token.END), Token(Token.EOL)])
     prev_if: If | None = None
-    for branch in reversed(list(_run_keyword_if_split_args(raw_args, ("ELSE", "ELSE IF"), assign=assign))):
+    skipped_comments: list[Token] = []
+    branches = list(_run_keyword_if_split_args(raw_args, ("ELSE", "ELSE IF"), assign=assign))
+    comments = _run_keyword_if_comments(node, branches)
+    for branch, branch_comments in zip(reversed(branches), reversed(comments), strict=True):
         if branch[0].value == "ELSE":
             if len(branch) < 2:
                 return node
             args = branch[1:]
             if _run_keyword_if_useless_set_variable(args, assign):
+                skipped_comments = branch_comments
                 continue
             header = ElseHeader([base_separator, Token(Token.ELSE), Token(Token.EOL)])
         elif branch[0].value == "ELSE IF":
@@ -336,6 +360,8 @@ def run_keyword_if_to_branched(
             )
             args = branch[1:]
         keywords = _run_keyword_if_create_keywords(args, assign, base_separator.value + indent, separator)
+        _append_comments(keywords[-1], branch_comments + skipped_comments, separator)
+        skipped_comments = []
         if_block = If(header=header, body=keywords, orelse=prev_if)
         prev_if = if_block
     if prev_if is None:

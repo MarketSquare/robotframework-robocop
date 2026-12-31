@@ -103,5 +103,15 @@ test.robot:35:28 MISC16 Not enough whitespace around '<' operator in 'Set Variab
     |                            ^ MISC16
     |
 
-Found 11 issues.
-11 fixable with the '--fix' option.
+test.robot:48:25 MISC16 Not enough whitespace around '<=' operator in 'WHILE' condition
+    |
+ 46 |         Log    ${value}
+ 47 |     END
+ 48 |     WHILE    ${value}<<1<=8
+    |                         ^^ MISC16
+ 49 |         ${value}    Evaluate    ${value} << 1
+ 50 |     END
+    |
+
+Found 12 issues.
+12 fixable with the '--fix' option.

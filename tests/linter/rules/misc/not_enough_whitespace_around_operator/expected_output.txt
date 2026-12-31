@@ -9,6 +9,7 @@ test.robot:27:17 [I] MISC16 Not enough whitespace around '<' operator in 'IF' co
 test.robot:32:30 [I] MISC16 Not enough whitespace around '!=' operator in 'Should Be True' condition
 test.robot:33:25 [I] MISC16 Not enough whitespace around '==' operator in 'Skip If' condition
 test.robot:35:28 [I] MISC16 Not enough whitespace around '<' operator in 'Set Variable If' condition
+test.robot:48:25 [I] MISC16 Not enough whitespace around '<=' operator in 'WHILE' condition
 
-Found 11 issues.
-11 fixable with the '--fix' option.
+Found 12 issues.
+12 fixable with the '--fix' option.

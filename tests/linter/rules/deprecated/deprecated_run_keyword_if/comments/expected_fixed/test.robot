@@ -40,3 +40,7 @@ Skipped Branch
     IF    ${condition}
         ${var}    Keyword    # new value    # old value
     END
+
+Without Condition
+    Run Keyword If    ELSE    ELSE    # incomplete
+    Run Keyword If    ELSE    Keyword    # incomplete

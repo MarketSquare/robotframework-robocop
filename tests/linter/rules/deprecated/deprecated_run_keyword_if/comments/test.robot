@@ -22,3 +22,7 @@ With Separators
 Skipped Branch
     ${var}    Run Keyword If    ${condition}    Keyword    # new value
     ...    ELSE    Set Variable    ${var}    # old value
+
+Without Condition
+    Run Keyword If    ELSE    ELSE    # incomplete
+    Run Keyword If    ELSE    Keyword    # incomplete

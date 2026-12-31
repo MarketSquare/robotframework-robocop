@@ -20,15 +20,9 @@ from robot.api.parsing import (
 )
 from robot.parsing.model import Statement
 from robot.utils.robotio import file_writer
-from robot.variables.search import search_variable
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
-
-# names that start a statement instead of a keyword call
-STATEMENT_NAMES = frozenset(
-    ("BREAK", "CONTINUE", "END", "EXCEPT", "FINALLY", "FOR", "GROUP", "IF", "RETURN", "TRY", "VAR", "WHILE")
-)
 
 
 def validate_regex(value: str | None) -> re.Pattern[str] | None:
@@ -274,52 +268,11 @@ def _run_keyword_if_args_to_keyword(
     return KeywordCall.from_tokens(separated_tokens)
 
 
-def _needs_run_keyword(name: str) -> bool:
-    """
-    Check if a keyword that is called by ``Run Keyword If`` can only be called with ``Run Keyword`` outside of it.
-
-    At the start of a line, a variable is an assignment and a name such as ``RETURN`` is a statement. Variables in
-    other places of the name and escaped characters are replaced only by ``Run Keyword``, unless the variable is the
-    value of an embedded argument.
-    """
-    return name in STATEMENT_NAMES or "\\" in name or bool(search_variable(name, ignore_errors=True))
-
-
-def _split_run_keywords(args: list[Token]) -> list[list[Token]]:
-    """
-    Split the arguments of ``Run Keywords`` into keywords with their arguments, like Robot Framework does.
-
-    Every argument is a keyword without arguments if there is no ``AND``. The result is empty if the keywords can't
-    be split: a keyword name is a list variable, or a keyword is missing before or after ``AND``.
-    """
-    if any(arg.value == "AND" for arg in args):
-        keywords: list[list[Token]] = [[]]
-        for arg in args:
-            if arg.value == "AND":
-                keywords.append([])
-            else:
-                keywords[-1].append(arg)
-    else:
-        keywords = [[arg] for arg in args]
-    if any(not keyword or keyword[0].value.startswith("@{") for keyword in keywords):
-        return []
-    return keywords
-
-
 def _run_keyword_if_create_keywords(
     arg_tokens: list[Token], assign: list[Token], indent: str, separator: str
 ) -> list[KeywordCall]:
     keyword_name = normalize_name(arg_tokens[0].value)
-    # Run Keywords does not return the values of the keywords, so it has to stay if there are variables to assign
-    if keyword_name == "runkeywords" and not assign:
-        keywords = _split_run_keywords(arg_tokens[1:])
-        if keywords:
-            return [
-                keyword_call
-                for keyword in keywords
-                for keyword_call in _run_keyword_if_create_keywords(keyword, assign, indent, separator)
-            ]
-    if _needs_run_keyword(arg_tokens[0].value):
+    if is_var(keyword_name):
         keyword_token = Token(Token.KEYWORD_NAME, "Run Keyword")
         arg_tokens = [keyword_token, *arg_tokens]
     return [_run_keyword_if_args_to_keyword(arg_tokens, assign, indent, separator)]
@@ -338,7 +291,8 @@ def run_keyword_if_to_branched(
     base_separator = node.tokens[0]
     assign = node.get_tokens(Token.ASSIGN)
     raw_args = node.get_tokens(Token.ARGUMENT)
-    if len(raw_args) < 2:
+    nested_run_keywords = any(after_last_dot(normalize_name(arg.value)) == "runkeywords" for arg in raw_args)
+    if len(raw_args) < 2 or nested_run_keywords:
         return node
     end = End([base_separator, Token(Token.END), Token(Token.EOL)])
     prev_if: If | None = None
@@ -521,6 +475,10 @@ def get_new_line(indent: Token | None = None) -> list[Token]:
     if indent:
         return [Token(Token.EOL), indent, Token(Token.CONTINUATION)]
     return [Token(Token.EOL), Token(Token.CONTINUATION)]
+
+
+def is_var(value: str) -> bool:
+    return len(value) > 3 and value.startswith("${") and value.endswith("}")
 
 
 def get_line_length(tokens: list[Token]) -> int:

@@ -1,5 +1,53 @@
-Fixed 19 issues:
-- actual_fixed${/}test.robot:
-    19 x DEPR08 (deprecated-run-keyword-if)
+actual_fixed${/}test.robot:3:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+   |
+ 1 | *** Test Cases ***
+ 2 | Nested Run Keywords
+ 3 |     Run Keyword If    ${condition}    Run Keywords    First    Second
+   |     ^^^^^^^^^^^^^^ DEPR08
+ 4 |     Run Keyword If    ${condition}    Run Keywords    First    ${arg}    AND    Second
+ 5 |     Run Keyword Unless    ${condition}    BuiltIn.Run Keywords    First    Second
+   |
 
-Found 19 issues (19 fixed, 0 remaining).
+actual_fixed${/}test.robot:4:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+   |
+ 2 | Nested Run Keywords
+ 3 |     Run Keyword If    ${condition}    Run Keywords    First    Second
+ 4 |     Run Keyword If    ${condition}    Run Keywords    First    ${arg}    AND    Second
+   |     ^^^^^^^^^^^^^^ DEPR08
+ 5 |     Run Keyword Unless    ${condition}    BuiltIn.Run Keywords    First    Second
+   |
+
+actual_fixed${/}test.robot:5:5 DEPR08 'Run Keyword Unless' is deprecated, use 'IF' instead
+   |
+ 3 |     Run Keyword If    ${condition}    Run Keywords    First    Second
+ 4 |     Run Keyword If    ${condition}    Run Keywords    First    ${arg}    AND    Second
+ 5 |     Run Keyword Unless    ${condition}    BuiltIn.Run Keywords    First    Second
+   |     ^^^^^^^^^^^^^^^^^^ DEPR08
+   |
+
+actual_fixed${/}test.robot:8:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+   |
+ 6 |
+ 7 | In One Branch
+ 8 |     Run Keyword If    ${condition}    First
+   |     ^^^^^^^^^^^^^^ DEPR08
+ 9 |     ...    ELSE    Run Keywords    Second    Third
+   |
+
+actual_fixed${/}test.robot:12:18 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 10 |
+ 11 | With Assign
+ 12 |     ${result}    Run Keyword If    ${condition}    Run Keywords    First    AND    Second
+    |                  ^^^^^^^^^^^^^^ DEPR08
+    |
+
+actual_fixed${/}test.robot:15:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 13 |
+ 14 | Without Keywords
+ 15 |     Run Keyword If    ${condition}    Run Keywords
+    |     ^^^^^^^^^^^^^^ DEPR08
+    |
+
+Found 6 issues.

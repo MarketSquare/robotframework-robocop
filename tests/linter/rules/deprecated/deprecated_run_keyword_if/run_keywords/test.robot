@@ -13,3 +13,11 @@ With Assign
 
 Without Keywords
     Run Keyword If    ${condition}    Run Keywords
+
+Variable In Keyword Name
+    Run Keyword If    ${condition}    @{keyword_with_args}
+    Run Keyword If    ${condition}    ${keywords}[0]    ${arg}
+    Run Keyword If    ${condition}    First    ELSE    Open ${name} Page
+
+Keyword Name From Variable
+    Run Keyword If    ${condition}    ${keyword}    ${arg}

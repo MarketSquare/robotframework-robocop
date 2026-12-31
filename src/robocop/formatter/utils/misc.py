@@ -20,6 +20,7 @@ from robot.api.parsing import (
 )
 from robot.parsing.model import Statement
 from robot.utils.robotio import file_writer
+from robot.variables.search import search_variable
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
@@ -268,6 +269,16 @@ def _run_keyword_if_args_to_keyword(
     return KeywordCall.from_tokens(separated_tokens)
 
 
+def _is_keyword_name_known(name: str) -> bool:
+    """
+    Check if the keyword can be called in the ``IF`` block.
+
+    Variables that are only a part of the name, and escaped characters, are replaced by ``Run Keyword If``, but not in
+    a direct call. ``@{name}`` can also contain the arguments.
+    """
+    return is_var(name) or not ("\\" in name or search_variable(name, ignore_errors=True))
+
+
 def _run_keyword_if_create_keywords(
     arg_tokens: list[Token], assign: list[Token], indent: str, separator: str
 ) -> list[KeywordCall]:
@@ -318,8 +329,6 @@ def run_keyword_if_to_branched(
             )
             args = branch[2:]
         else:
-            if len(branch) < 2:
-                return node
             condition = Token(Token.ARGUMENT, f"not ({branch[0].value})") if negate else branch[0]
             header = IfHeader(
                 [
@@ -331,6 +340,8 @@ def run_keyword_if_to_branched(
                 ]
             )
             args = branch[1:]
+        if not args or not _is_keyword_name_known(args[0].value):
+            return node
         keywords = _run_keyword_if_create_keywords(args, assign, base_separator.value + indent, separator)
         if_block = If(header=header, body=keywords, orelse=prev_if)
         prev_if = if_block

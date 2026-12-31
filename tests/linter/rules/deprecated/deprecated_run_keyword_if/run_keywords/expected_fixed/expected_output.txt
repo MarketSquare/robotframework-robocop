@@ -50,4 +50,35 @@ actual_fixed${/}test.robot:15:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' 
     |     ^^^^^^^^^^^^^^ DEPR08
     |
 
-Found 6 issues.
+actual_fixed${/}test.robot:18:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 16 |
+ 17 | Variable In Keyword Name
+ 18 |     Run Keyword If    ${condition}    @{keyword_with_args}
+    |     ^^^^^^^^^^^^^^ DEPR08
+ 19 |     Run Keyword If    ${condition}    ${keywords}[0]    ${arg}
+ 20 |     Run Keyword If    ${condition}    First    ELSE    Open ${name} Page
+    |
+
+actual_fixed${/}test.robot:19:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 17 | Variable In Keyword Name
+ 18 |     Run Keyword If    ${condition}    @{keyword_with_args}
+ 19 |     Run Keyword If    ${condition}    ${keywords}[0]    ${arg}
+    |     ^^^^^^^^^^^^^^ DEPR08
+ 20 |     Run Keyword If    ${condition}    First    ELSE    Open ${name} Page
+    |
+
+actual_fixed${/}test.robot:20:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 18 |     Run Keyword If    ${condition}    @{keyword_with_args}
+ 19 |     Run Keyword If    ${condition}    ${keywords}[0]    ${arg}
+ 20 |     Run Keyword If    ${condition}    First    ELSE    Open ${name} Page
+    |     ^^^^^^^^^^^^^^ DEPR08
+    |
+
+Fixed 1 issue:
+- actual_fixed${/}test.robot:
+    1 x DEPR08 (deprecated-run-keyword-if)
+
+Found 10 issues (1 fixed, 9 remaining).

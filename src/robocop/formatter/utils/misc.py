@@ -20,9 +20,15 @@ from robot.api.parsing import (
 )
 from robot.parsing.model import Statement
 from robot.utils.robotio import file_writer
+from robot.variables.search import search_variable
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
+
+# names that start a statement instead of a keyword call
+STATEMENT_NAMES = frozenset(
+    ("BREAK", "CONTINUE", "END", "EXCEPT", "FINALLY", "FOR", "GROUP", "IF", "RETURN", "TRY", "VAR", "WHILE")
+)
 
 
 def validate_regex(value: str | None) -> re.Pattern[str] | None:
@@ -268,6 +274,16 @@ def _run_keyword_if_args_to_keyword(
     return KeywordCall.from_tokens(separated_tokens)
 
 
+def _needs_run_keyword(name: str) -> bool:
+    """
+    Check if a keyword that is called by ``Run Keyword If`` can only be called with ``Run Keyword`` outside of it.
+
+    At the start of a line, a variable is an assignment and a name such as ``RETURN`` is a statement. Variables in
+    other places of the name are replaced only by ``Run Keyword``, unless the keyword has embedded arguments.
+    """
+    return name in STATEMENT_NAMES or bool(search_variable(name, ignore_errors=True))
+
+
 def _split_run_keywords(args: list[Token]) -> list[list[Token]]:
     """
     Split the arguments of ``Run Keywords`` into keywords with their arguments, like Robot Framework does.
@@ -302,7 +318,7 @@ def _run_keyword_if_create_keywords(
                 for keyword in keywords
                 for keyword_call in _run_keyword_if_create_keywords(keyword, assign, indent, separator)
             ]
-    if is_var(keyword_name) or keyword_name.startswith("@{"):
+    if _needs_run_keyword(arg_tokens[0].value):
         keyword_token = Token(Token.KEYWORD_NAME, "Run Keyword")
         arg_tokens = [keyword_token, *arg_tokens]
     return [_run_keyword_if_args_to_keyword(arg_tokens, assign, indent, separator)]
@@ -504,10 +520,6 @@ def get_new_line(indent: Token | None = None) -> list[Token]:
     if indent:
         return [Token(Token.EOL), indent, Token(Token.CONTINUATION)]
     return [Token(Token.EOL), Token(Token.CONTINUATION)]
-
-
-def is_var(value: str) -> bool:
-    return len(value) > 3 and value.startswith("${") and value.endswith("}")
 
 
 def get_line_length(tokens: list[Token]) -> int:

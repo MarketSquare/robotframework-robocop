@@ -10172,9 +10172,11 @@ would make the following keyword legal:
 See the sibling rule [wrong-case-in-keyword-name](#name02-wrong-case-in-keyword-name) that checks keyword definition
 naming convention.
 
-Keyword names are case-insensitive in Robot Framework, so the name can be capitalized automatically with the
-``--fix`` option. The optional library name prefix is not modified. Names matching the configured ``pattern``
-are reported, but not fixed.
+The name can be capitalized automatically with the ``--fix --unsafe-fixes`` options. Keyword names are
+case-insensitive in Robot Framework, but the fix is unsafe because the call can also contain the value of an
+embedded argument: ``Log in as admin`` would pass ``Admin`` to the keyword ``Log In As ${user}``. Values in quotes
+and variables are not modified, and neither is the optional library name prefix. Names matching the configured
+``pattern`` are reported, but not fixed.
 
 **Parameters**:
 

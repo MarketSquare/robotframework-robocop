@@ -8,6 +8,10 @@ In One Branch
     Run Keyword If    ${condition}    First
     ...    ELSE    Run Keywords    Second    Third
 
+Other Run Keyword Variants
+    Run Keyword If    ${condition}    Run Keyword And Ignore Error    First
+    Run Keyword If    ${condition}    First    ELSE    wait_until_keyword_succeeds    3x    1s    Second
+
 With Assign
     ${result}    Run Keyword If    ${condition}    Run Keywords    First    AND    Second
 

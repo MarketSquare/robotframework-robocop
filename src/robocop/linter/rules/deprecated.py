@@ -410,7 +410,8 @@ class DeprecatedRunKeywordIfRule(FixableRule):
     The fix replaces the keyword call with an ``IF`` block. ``Run Keyword Unless`` conditions are wrapped in
     ``not (...)``. Only keyword calls in the body are fixed - ``Run Keyword If`` used as a setting value
     (for example ``Suite Setup`` or ``[Template]``) or without arguments cannot be converted and is left as is.
-    Calls with nested ``Run Keywords``, or with a variable as a part of the keyword name, are not fixed either.
+    Calls with a nested run keyword, such as ``Run Keywords`` or ``Run Keyword And Ignore Error``, or with a variable
+    as a part of the keyword name, are not fixed either.
 
     """
 

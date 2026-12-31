@@ -22,6 +22,8 @@ from robot.parsing.model import Statement
 from robot.utils.robotio import file_writer
 from robot.variables.search import search_variable
 
+from robocop.parsing.run_keywords import RUN_KEYWORDS
+
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
 
@@ -302,8 +304,8 @@ def run_keyword_if_to_branched(
     base_separator = node.tokens[0]
     assign = node.get_tokens(Token.ASSIGN)
     raw_args = node.get_tokens(Token.ARGUMENT)
-    nested_run_keywords = any(after_last_dot(normalize_name(arg.value)) == "runkeywords" for arg in raw_args)
-    if len(raw_args) < 2 or nested_run_keywords:
+    has_nested_run_keyword = any(arg.value in RUN_KEYWORDS for arg in raw_args)
+    if len(raw_args) < 2 or has_nested_run_keyword:
         return node
     end = End([base_separator, Token(Token.END), Token(Token.EOL)])
     prev_if: If | None = None

@@ -1,3 +1,5 @@
 test.robot:9:5 [W] ORD01 'TEARDOWN' is in wrong place of Test Case. Recommended order of elements in Test Cases: TEARDOWN, KEYWORD
 
 Found 1 issue.
+
+1 fixable with the '--fix' option.

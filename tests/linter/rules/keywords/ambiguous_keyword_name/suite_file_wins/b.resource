@@ -1,0 +1,3 @@
+*** Keywords ***
+Step
+    Log    b

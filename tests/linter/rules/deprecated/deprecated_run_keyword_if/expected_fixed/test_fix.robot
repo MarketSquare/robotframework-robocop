@@ -25,10 +25,7 @@ Run Keyword If With Assign
     END
 
 Run Keyword If With Run Keywords
-    IF    ${condition}
-        First Keyword
-        Second Keyword    1    2
-    END
+    Run Keyword If    ${condition}    Run Keywords    First Keyword    AND    Second Keyword    1    2
 
 Simple Run Keyword Unless
     IF    not (${condition})

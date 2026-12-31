@@ -20,6 +20,9 @@ from robot.api.parsing import (
 )
 from robot.parsing.model import Statement
 from robot.utils.robotio import file_writer
+from robot.variables.search import search_variable
+
+from robocop.parsing.run_keywords import RUN_KEYWORDS
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
@@ -82,6 +85,11 @@ def tokens_by_lines(node: Statement) -> Generator[list[Token], None, None]:
             elif line[0].type == Token.ARGUMENT:
                 line[0].value = line[0].value.strip() if line[0].value else line[0].value
         yield [token for token in line if token.type not in (Token.SEPARATOR, Token.EOS)]
+
+
+def has_pipes(node: Statement) -> bool:
+    """Check if any line of the statement uses pipes as separators."""
+    return any(token.type == Token.SEPARATOR and "|" in token.value for token in node.tokens)
 
 
 def left_align(node: Statement) -> Statement:
@@ -263,19 +271,43 @@ def _run_keyword_if_args_to_keyword(
     return KeywordCall.from_tokens(separated_tokens)
 
 
+def _is_keyword_name_known(name: str) -> bool:
+    """
+    Check if the keyword can be called in the ``IF`` block.
+
+    Variables that are only a part of the name, and escaped characters, are replaced by ``Run Keyword If``, but not in
+    a direct call. ``@{name}`` can also contain the arguments.
+    """
+    return is_var(name) or not ("\\" in name or search_variable(name, ignore_errors=True))
+
+
 def _run_keyword_if_create_keywords(
     arg_tokens: list[Token], assign: list[Token], indent: str, separator: str
 ) -> list[KeywordCall]:
     keyword_name = normalize_name(arg_tokens[0].value)
-    if keyword_name == "runkeywords":
-        return [
-            _run_keyword_if_args_to_keyword(keyword[1:], assign, indent, separator)
-            for keyword in _run_keyword_if_split_args(arg_tokens, ("AND",))
-        ]
     if is_var(keyword_name):
         keyword_token = Token(Token.KEYWORD_NAME, "Run Keyword")
         arg_tokens = [keyword_token, *arg_tokens]
     return [_run_keyword_if_args_to_keyword(arg_tokens, assign, indent, separator)]
+
+
+def _run_keyword_if_comments(node: KeywordCall, branches: list[list[Token]]) -> list[list[Token]]:
+    """Return the comments of each branch, from its first token up to the first token of the next branch."""
+    positions = {id(token): index for index, token in enumerate(node.tokens)}
+    # the ELSE branch that is added for assigned variables is not in the original call
+    starts = [positions.get(id(branch[0]), len(node.tokens)) for branch in branches]
+    return [
+        get_comments(node.tokens[start:end])
+        for start, end in zip([0, *starts[1:]], [*starts[1:], len(node.tokens)], strict=True)
+    ]
+
+
+def _append_comments(statement: Statement, comments: list[Token], separator: str) -> None:
+    """Add the comments to the end of the statement."""
+    *tokens, eol = statement.tokens
+    for comment in comments:
+        tokens.extend([Token(Token.SEPARATOR, separator), comment])
+    statement.tokens = (*tokens, eol)
 
 
 def run_keyword_if_to_branched(
@@ -286,21 +318,29 @@ def run_keyword_if_to_branched(
 
     ``separator`` is the whitespace used between tokens, ``indent`` is the extra indentation added to the block body.
     When ``negate`` is set (``Run Keyword Unless``) the ``IF`` condition is wrapped in ``not (...)``.
+    Comments are kept at the end of the last keyword call in their branch.
     The original ``node`` is returned unchanged when it cannot be safely converted.
     """
     base_separator = node.tokens[0]
     assign = node.get_tokens(Token.ASSIGN)
     raw_args = node.get_tokens(Token.ARGUMENT)
-    if len(raw_args) < 2:
+    has_nested_run_keyword = any(arg.value in RUN_KEYWORDS for arg in raw_args)
+    if len(raw_args) < 2 or has_nested_run_keyword:
         return node
     end = End([base_separator, Token(Token.END), Token(Token.EOL)])
     prev_if: If | None = None
-    for branch in reversed(list(_run_keyword_if_split_args(raw_args, ("ELSE", "ELSE IF"), assign=assign))):
+    skipped_comments: list[Token] = []
+    branches = list(_run_keyword_if_split_args(raw_args, ("ELSE", "ELSE IF"), assign=assign))
+    if not all(branches):  # there is no condition
+        return node
+    comments = _run_keyword_if_comments(node, branches)
+    for branch, branch_comments in zip(reversed(branches), reversed(comments), strict=True):
         if branch[0].value == "ELSE":
             if len(branch) < 2:
                 return node
             args = branch[1:]
             if _run_keyword_if_useless_set_variable(args, assign):
+                skipped_comments = branch_comments
                 continue
             header = ElseHeader([base_separator, Token(Token.ELSE), Token(Token.EOL)])
         elif branch[0].value == "ELSE IF":
@@ -317,8 +357,6 @@ def run_keyword_if_to_branched(
             )
             args = branch[2:]
         else:
-            if len(branch) < 2:
-                return node
             condition = Token(Token.ARGUMENT, f"not ({branch[0].value})") if negate else branch[0]
             header = IfHeader(
                 [
@@ -330,13 +368,16 @@ def run_keyword_if_to_branched(
                 ]
             )
             args = branch[1:]
+        if not args or not _is_keyword_name_known(args[0].value):
+            return node
         keywords = _run_keyword_if_create_keywords(args, assign, base_separator.value + indent, separator)
+        _append_comments(keywords[-1], branch_comments + skipped_comments, separator)
+        skipped_comments = []
         if_block = If(header=header, body=keywords, orelse=prev_if)
         prev_if = if_block
-    if prev_if is None:
-        return node
-    prev_if.end = end
-    return prev_if
+    if prev_if is not None:
+        prev_if.end = end
+    return prev_if or node
 
 
 def get_comments(tokens: list[Token]) -> list[Token]:

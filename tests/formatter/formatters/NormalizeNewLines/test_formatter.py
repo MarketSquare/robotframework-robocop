@@ -53,6 +53,9 @@ class TestNormalizeNewLines(FormatterAcceptanceTest):
             source=f"inline_if_{trailing_lines}_lines.robot", expected="inline_if.robot", test_on_version=">=5"
         )
 
+    def test_multiline_inline_if(self):
+        self.compare(source="multiline_inline_if.robot", test_on_version=">=5")
+
     def test_disablers(self):
         self.compare(source="disablers.robot", not_modified=True)
 

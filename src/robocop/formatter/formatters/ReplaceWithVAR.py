@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from robot.api.parsing import Comment, ElseHeader, ElseIfHeader, End, If, IfHeader, KeywordCall, Token
 from robot.utils.escaping import split_from_equals
-from robot.variables.search import is_dict_variable, is_list_variable, search_variable
+from robot.variables.search import is_dict_variable, is_list_variable, is_scalar_variable, search_variable
 
 try:
     from robot.api.parsing import InlineIfHeader, Var
@@ -53,6 +53,8 @@ class ReplaceWithVAR(Formatter):
         "setglobalvariable": "global",
     }
     SUPPORTS_CHILDREN_ARG = "setsuitevariable"
+    # values assigned by Robot Framework if no branch of inline IF is run
+    INLINE_IF_DEFAULTS = {"$": "${None}", "@": "@{EMPTY}", "&": "&{EMPTY}"}
 
     def __init__(
         self,
@@ -102,6 +104,8 @@ class ReplaceWithVAR(Formatter):
     def visit_If(self, node: If) -> If:  # noqa: N802,PLR0915  TODO
         if not self.is_inline_if(node):
             return self.generic_visit(node)
+        if self.assign_is_item_access(node.assign):
+            return node
         indent = node.header.get_token(Token.SEPARATOR).value
         block_indent = indent + self.formatting_config.indent
         block_indent_token = Token(Token.SEPARATOR, block_indent)
@@ -125,7 +129,7 @@ class ReplaceWithVAR(Formatter):
                     branch_statement = self.SET_KW[kw_name](branch_statement, kw_name, block_indent, node.assign)
                     if branch_statement is None:
                         return node
-                    self.restore_comments(branch_statement, comments, block_indent)
+                    branch_statement = self.restore_comments(branch_statement, comments, block_indent)
                     modified = True
                 else:
                     if node.assign:
@@ -147,9 +151,9 @@ class ReplaceWithVAR(Formatter):
                     header = ElseHeader.from_params(indent=indent)
             else:
                 header = IfHeader.from_params(condition=source_node.header.condition, indent=indent)
-            if not isinstance(branch_statement, list):
+            if not isinstance(branch_statement, (list, tuple)):
                 branch_statement = [branch_statement]
-            if_node = If(header=header, body=branch_statement)
+            if_node = If(header=header, body=list(branch_statement))
             if head:
                 tail.orelse = if_node  # type: ignore[union-attr]
             else:
@@ -159,9 +163,23 @@ class ReplaceWithVAR(Formatter):
             tail = if_node
             if not source_node:
                 break
-        if modified:
-            return head
-        return node
+        if node.assign and not isinstance(tail.header, ElseHeader):
+            tail.orelse = self.create_missing_else(node.assign, indent, block_indent)
+        return head if modified else node
+
+    def create_missing_else(self, assign: list[str], indent: str, block_indent: str) -> If:
+        scope = "LOCAL" if self.explicit_local else None
+        variables = [
+            Var.from_params(
+                name=name,
+                value=self.INLINE_IF_DEFAULTS[name[0]],
+                separator=self.formatting_config.separator,
+                indent=block_indent,
+                scope=scope,
+            )
+            for name in assign
+        ]
+        return If(header=ElseHeader.from_params(indent=indent), body=variables)
 
     def is_inline_if(self, node: If) -> bool:
         return isinstance(node.header, InlineIfHeader)
@@ -179,7 +197,8 @@ class ReplaceWithVAR(Formatter):
     ) -> If | Var | list[Var] | tuple[Comment, If] | tuple[Comment, Var] | tuple[Comment, ...]:
         if not comments:
             return node
-        if len(comments) == 1:
+        nodes = node if isinstance(node, list) else [node]  # list of VARs if there are several variables
+        if len(comments) == 1 and len(nodes) == 1:
             # insert comment between last data token and EOL
             if hasattr(node, "header"):  # i.e. from Set Variable If -> IF
                 node.header.tokens = [
@@ -194,7 +213,7 @@ class ReplaceWithVAR(Formatter):
         comment_nodes = [
             Comment.from_params(comment=comment, indent=indent) for comment in self.merge_comment_values(comments)
         ]
-        return *comment_nodes, node
+        return *comment_nodes, *nodes
 
     @staticmethod
     def merge_comment_values(comments: list[Token]) -> list[str]:
@@ -211,6 +230,26 @@ class ReplaceWithVAR(Formatter):
             else:
                 merged.append(comment.value)
         return merged
+
+    @staticmethod
+    def create_var(name: str, value: str | list[str], scope: str | None = None, **kwargs: str | None) -> Var:
+        """
+        Create VAR and escape the value that would be read as its option.
+
+        Options are read from the end of the statement, up to the first value that isn't an option, so it's enough to
+        escape the last value. Each option can be set once, so options that are already set don't need escaping.
+        """
+        options = {"scope", "separator"} if name.startswith("$") else {"scope"}
+        if scope:
+            options.discard("scope")
+        if kwargs.get("value_separator") is not None:
+            options.discard("separator")
+        values = [value] if isinstance(value, str) else list(value)
+        option, equal_sign, option_value = values[-1].partition("=")
+        if equal_sign and option in options:
+            # escaped equal sign would not split the key and the value of the dictionary item
+            values[-1] = f"\\{values[-1]}" if name.startswith("&") else f"{option}\\={option_value}"
+        return Var.from_params(name=name, value=values, scope=scope, **kwargs)
 
     @staticmethod
     def resolve_variable_name(name: str) -> str | None:
@@ -245,11 +284,19 @@ class ReplaceWithVAR(Formatter):
             var_name = assign[0]
             if len(values) > 1:
                 var_name = "@" + var_name[1:]
-            return Var.from_params(
+            elif var_name.startswith("$") and is_list_variable(values[0]):
+                # Set Variable returns a list here, but VAR would join its items into a string
+                return None
+            elif not var_name.startswith("$") and is_scalar_variable(values[0]):
+                # value is converted to a list or dictionary here, but VAR would use it as a single item
+                return None
+            return self.create_var(
                 name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
             )
+        if any(is_list_variable(value) for value in values):
+            return None  # number of the values is not known
         return [
-            Var.from_params(
+            self.create_var(
                 name=var_assign, value=value, separator=self.formatting_config.separator, indent=indent, scope=scope
             )
             for var_assign, value in zip(assign, values, strict=False)
@@ -277,7 +324,7 @@ class ReplaceWithVAR(Formatter):
         else:
             values = [var_name]
         scope = scope_str.upper() if self.explicit_local or scope_str != "local" else None
-        return Var.from_params(
+        return self.create_var(
             name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
         )
 
@@ -295,8 +342,9 @@ class ReplaceWithVAR(Formatter):
         # IF    ${cond}    VAR    1    ELSE IF    ${cond2}    VAR    1    ELSE    VAR    ${None}
 
         # Set Variable If    @{ITEMS} -> cannot be converted
+        # @{var}    Set Variable If    ${cond}    ${items} -> VAR would use ${items} as a single item
         """
-        if not self.replace_set_variable_if or len(assign) != 1:
+        if not self.replace_set_variable_if or len(assign) != 1 or not assign[0].startswith("$"):
             return None
         args = [arg.value for arg in node.get_tokens(Token.ARGUMENT)]
         if len(args) < 2 or any(is_list_variable(arg) for arg in args):
@@ -313,7 +361,7 @@ class ReplaceWithVAR(Formatter):
                 condition, value = None, args[0]
             else:
                 condition, value = args[:2]
-            variable = Var.from_params(
+            variable = self.create_var(
                 name=var_name, value=value, separator=separator, indent=in_block_indent, scope=scope
             )
             if tail:
@@ -351,7 +399,7 @@ class ReplaceWithVAR(Formatter):
         else:
             separator = "${SPACE}"
         scope = "LOCAL" if self.explicit_local else None
-        return Var.from_params(name=var_name, value=values, indent=indent, value_separator=separator, scope=scope)
+        return self.create_var(name=var_name, value=values, indent=indent, value_separator=separator, scope=scope)
 
     def replace_create_list_kw(self, node: KeywordCall, _kw_name: str, indent: str, assign: list[str]) -> Var | None:
         if not self.replace_create_list or len(assign) != 1:
@@ -364,7 +412,7 @@ class ReplaceWithVAR(Formatter):
         else:
             values = ["@{EMPTY}"]
         scope = "LOCAL" if self.explicit_local else None
-        return Var.from_params(
+        return self.create_var(
             name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
         )
 
@@ -403,6 +451,6 @@ class ReplaceWithVAR(Formatter):
         else:
             values = ["&{EMPTY}"]
         scope = "LOCAL" if self.explicit_local else None
-        return Var.from_params(
+        return self.create_var(
             name=var_name, value=values, separator=self.formatting_config.separator, indent=indent, scope=scope
         )

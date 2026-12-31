@@ -122,6 +122,8 @@ class VariablesScope:
         if len(variable) > 1 and variable[0] in "$@&" and variable[1] != "{":
             variable = f"{variable[0]}{{{variable[1:]}}}"
         match = search_variable(variable, ignore_errors=True)
+        if match.base is None:  # not a variable, for example [Arguments]    name
+            return None
         return remove_variable_type_conversion(match.base)
 
     def add_global(self, variable: str) -> None:
@@ -417,6 +419,8 @@ class RenameVariables(Formatter):
             return
         args = node.get_tokens(Token.ARGUMENT)
         if len(args) < 1:
+            return
+        if not search_variable(resolve_var_name(args[0].value), ignore_errors=True).base:
             return
         if not is_nested_variable(args[0].value):
             args[0].value = args[0].value.upper()

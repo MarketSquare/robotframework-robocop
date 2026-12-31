@@ -58,6 +58,8 @@ class AlignKeywordsSection(AlignKeywordsTestsSection):
 
     @skip_if_disabled
     def visit_Keyword(self, node: Keyword) -> Keyword:  # noqa: N802
+        if self.has_comment_before_inline_if(node):
+            return node
         self.create_auto_widths_for_context(node)
         self.generic_visit(node)
         self.remove_auto_widths_for_context()

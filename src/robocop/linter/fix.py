@@ -130,7 +130,7 @@ class FixApplicability(Enum):
         SAFE: Indicates that the fix can be automatically applied without manual
             intervention and is guaranteed to be correct and safe.
         UNSAFE: Indicates that the fix can be automatically applied but may
-            introduce unintended side effects or require verification. Requires --fix-unsafe flag.
+            introduce unintended side effects or require verification. Requires --unsafe-fixes flag.
         MANUAL: Indicates that the fix requires manual implementation and cannot
             be automatically applied. Never applied automatically and only show suggestion.
 
@@ -301,6 +301,8 @@ class FixApplier:
         """
         if not fixes:
             return False
+        # several issues can share the same fix, which should be applied only once
+        fixes = list({id(fix): fix for fix in fixes}.values())
         # Filter by applicability - SAFE always, UNSAFE only if allowed, MANUAL never
         allow_unsafe = source_file.config.linter.unsafe_fixes
         applicable_fixes = [

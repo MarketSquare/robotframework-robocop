@@ -2150,6 +2150,8 @@ Use ``IF`` instead:
 The fix replaces the keyword call with an ``IF`` block. ``Run Keyword Unless`` conditions are wrapped in
 ``not (...)``. Only keyword calls in the body are fixed - ``Run Keyword If`` used as a setting value
 (for example ``Suite Setup`` or ``[Template]``) or without arguments cannot be converted and is left as is.
+Calls with a nested run keyword, such as ``Run Keywords`` or ``Run Keyword And Ignore Error``, or with a variable
+as a part of the keyword name, are not fixed either.
 
 **Parameters**:
 
@@ -5275,6 +5277,8 @@ Example of rule violation:
 Robot Framework resolves conflicts using the following order, which the rule follows as well:
 
 - a keyword defined in the file containing the call is always used,
+- a keyword defined in the suite file is used before keywords from resource files, also for calls inside the
+  resource files. Such calls are not reported only if every suite importing the resource file defines the keyword,
 - keywords from resource files are used before keywords from libraries,
 - a keyword from a custom library is used before a keyword from a standard library, if only these two match,
 - a keyword without embedded arguments is used before keywords with embedded arguments matching the name.
@@ -9288,7 +9292,7 @@ Supported RF version `All`
 
 Deprecated names: 0305
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -9307,6 +9311,12 @@ Incorrect code example:
 Correct code:
 
     Keyword Without Underscores
+
+The underscores can be replaced with spaces automatically with the ``--unsafe-fixes`` option. The fix is unsafe
+because a call it rewrites can also be a call to a keyword with embedded arguments, where the changed text becomes
+the argument; telling them apart needs the project namespace, which the linter does not load here. The keyword
+definition and every call to it in the file are reported, so run the fix on the whole project when other files
+call the keyword.
 
 **Parameters**:
 
@@ -10164,9 +10174,11 @@ would make the following keyword legal:
 See the sibling rule [wrong-case-in-keyword-name](#name02-wrong-case-in-keyword-name) that checks keyword definition
 naming convention.
 
-Keyword names are case-insensitive in Robot Framework, so the name can be capitalized automatically with the
-``--fix`` option. The optional library name prefix is not modified. Names matching the configured ``pattern``
-are reported, but not fixed.
+The name can be capitalized automatically with the ``--fix --unsafe-fixes`` options. Keyword names are
+case-insensitive in Robot Framework, but the fix is unsafe because the call can also contain the value of an
+embedded argument: ``Log in as admin`` would pass ``Admin`` to the keyword ``Log In As ${user}``. Values in quotes
+and variables are not modified, and neither is the optional library name prefix. Names matching the configured
+``pattern`` are reported, but not fixed.
 
 **Parameters**:
 
@@ -10251,7 +10263,7 @@ Supported RF version `All`
 
 Deprecated names: 0927
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -10279,9 +10291,16 @@ where section should be a case-insensitive name from the list:
 - keyword
 - teardown
 
-Order of not configured sections is ignored.
+Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+structures (such as ``FOR`` or ``IF``), variables and template data.
 
 ``metadata`` refers to the test case ``[Metadata]`` setting, which requires Robot Framework 7.5 or newer.
+
+The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
+control structures and variables always keep their order, so the execution order does not change. Comments directly
+above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
+moved if it would require changing the line with the test case name, if there are invalid or repeated settings, or
+if the lines to change contain disablers such as ``# robocop: off``.
 
 Incorrect code example:
 
@@ -10363,7 +10382,7 @@ Supported RF version `All`
 
 Deprecated names: 0928
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -10382,7 +10401,14 @@ To change the default order use following option:
 
 where section should be case-insensitive name from the list:
 documentation, tags, arguments, timeout, setup, keyword, teardown.
-Order of not configured sections is ignored.
+Order of not configured sections is ignored. ``keyword`` stands for the whole body: keyword calls, control
+structures (such as ``FOR`` or ``IF``), variables and template data.
+
+The settings can be reordered automatically with the ``--fix`` option. Only the settings are moved: keyword calls,
+control structures and variables always keep their order, so the execution order does not change. Comments directly
+above the setting are moved together with it, the same as in the ``OrderSettings`` formatter. Settings are not
+moved if it would require changing the line with the keyword name, if there are invalid or repeated settings, or
+if the lines to change contain disablers such as ``# robocop: off``.
 
 Incorrect code example:
 
@@ -10464,7 +10490,7 @@ Supported RF version `All`
 
 Deprecated names: 0809
 
-Fix availability: There is no automatic fix.
+Fix availability: Fix is always available.
 
 **Message**:
 
@@ -10483,6 +10509,10 @@ To change the default order, use the following option:
     robocop check --configure section-out-of-order.sections_order=comma,separated,list,of,sections
 
 The order of not configured sections is ignored.
+
+The section can be moved to its recommended place automatically with the ``--fix`` option. The fix only runs
+when the section boundaries can be read from the source, that is when the next section header starts at the
+first column.
 
 Incorrect code example:
 
@@ -14091,7 +14121,7 @@ The rule has no automatic fix because choosing a replacement or moving code requ
 
 ---
 
-### VAR14: overridden-iterator
+### VAR14: overridden-iterated-variable
 
 Added: `v9.6.0`
 
@@ -14101,11 +14131,11 @@ Fix availability: There is no automatic fix.
 
 **Message**:
 
-`FOR loop iterator '{iterator}' is overridden`
+`Variable '{variable}' is overridden inside the FOR loop that iterates over it`
 
 **Documentation**:
 
-FOR loop iterator variable is overridden inside the loop.
+Variable is overridden inside the ``FOR`` loop that iterates over it.
 
 Overwriting a variable that is being iterated over in a ``FOR`` loop can lead to confusing behavior
 and subtle bugs. Robot Framework evaluates the loop values once before the loop starts, so reassigning
@@ -14115,7 +14145,7 @@ original value in the current scope.
 Incorrect code example:
 
     *** Test Cases ***
-    Override iterator
+    Override iterated variable
         FOR    ${item}    IN    @{list}
             @{list}    Set Variable    stuff
         END
@@ -14147,7 +14177,7 @@ directly overwrite the indexed container being iterated over.
     === ":octicons-command-palette-24: cli"
 
         ``` bash
-        robocop check --configure overridden-iterator.severity=W
+        robocop check --configure overridden-iterated-variable.severity=W
         ```
 
     === ":material-file-cog-outline: toml"
@@ -14155,7 +14185,7 @@ directly overwrite the indexed container being iterated over.
         ``` toml
         [tool.robocop.lint]
         configure = [
-            "overridden-iterator.severity=W"
+            "overridden-iterated-variable.severity=W"
         ]
         ```
 

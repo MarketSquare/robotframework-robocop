@@ -1,0 +1,3 @@
+tasks.robot:4:9:4:17 [W] VAR14 Variable '@{items}' is overridden inside the FOR loop that iterates over it
+
+Found 1 issue.

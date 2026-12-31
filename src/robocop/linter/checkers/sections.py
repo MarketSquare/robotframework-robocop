@@ -29,11 +29,14 @@ class SectionsChecker(VisitorChecker):
 
     def __init__(self) -> None:
         self.sections_by_order: list[int] = []
+        self.sections_by_position: list[tuple[int, int]] = []
+        self.current_section_end: int | None = None
         self.sections_by_existence: dict[str, int] = {}
         super().__init__()
 
     def visit_File(self, node: File) -> None:  # noqa: N802
         self.sections_by_order = []
+        self.sections_by_position = []
         self.sections_by_existence = {}
         self.can_be_resource_file.check(node, self.source_file.path.name)
         super().visit_File(node)
@@ -46,6 +49,7 @@ class SectionsChecker(VisitorChecker):
         specific ``visit_<SectionType>`` method. They are dispatched with ``isinstance`` here instead so that a
         single visitor can serve all section types at once.
         """
+        self.current_section_end = node.end_lineno
         self.empty_section.check(node)
         if isinstance(node, VariableSection):
             self.variable_not_left_aligned.check(node)
@@ -70,5 +74,12 @@ class SectionsChecker(VisitorChecker):
         self.section_already_defined.check(node, self.sections_by_existence.get(section_name))
         if section_name not in self.sections_by_existence:
             self.sections_by_existence[section_name] = node.lineno
-        self.section_out_of_order.check(node, self.sections_by_order, order_id)
+        self.section_out_of_order.check(
+            node,
+            self.sections_by_order,
+            order_id,
+            list(self.sections_by_position),
+            self.current_section_end,
+        )
         self.sections_by_order.append(order_id)
+        self.sections_by_position.append((order_id, node.lineno))

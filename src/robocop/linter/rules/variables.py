@@ -798,7 +798,7 @@ class AutomaticVariableNotAvailableRule(Rule):
 
 
 @dataclass(frozen=True)
-class ForIterator:
+class IteratedVariable:
     """Iterated variable extracted from a FOR loop header."""
 
     raw_name: str
@@ -806,7 +806,7 @@ class ForIterator:
     normalized_items: tuple[str, ...]
 
     def is_overridden_by(self, normalized_base: str, normalized_items: tuple[str, ...]) -> bool:
-        """Return whether assigning to ``(normalized_base, normalized_items)`` overrides this iterator."""
+        """Return whether assigning to ``(normalized_base, normalized_items)`` overrides this variable."""
         if normalized_base != self.normalized_base:
             return False
         if not normalized_items:
@@ -877,9 +877,9 @@ def _parse_for_variable(
     return normalized, normalized_items
 
 
-class OverriddenIteratorRule(Rule):
+class OverriddenIteratedVariableRule(Rule):
     """
-    FOR loop iterator variable is overridden inside the loop.
+    Variable is overridden inside the ``FOR`` loop that iterates over it.
 
     Overwriting a variable that is being iterated over in a ``FOR`` loop can lead to confusing behavior
     and subtle bugs. Robot Framework evaluates the loop values once before the loop starts, so reassigning
@@ -889,7 +889,7 @@ class OverriddenIteratorRule(Rule):
     Incorrect code example:
 
         *** Test Cases ***
-        Override iterator
+        Override iterated variable
             FOR    ${item}    IN    @{list}
                 @{list}    Set Variable    stuff
             END
@@ -910,9 +910,9 @@ class OverriddenIteratorRule(Rule):
 
     """
 
-    name = "overridden-iterator"
+    name = "overridden-iterated-variable"
     rule_id = "VAR14"
-    message = "FOR loop iterator '{iterator}' is overridden"
+    message = "Variable '{variable}' is overridden inside the FOR loop that iterates over it"
     severity = RuleSeverity.WARNING
     added_in_version = "9.6.0"
     sonar_qube_attrs = sonar_qube.SonarQubeAttributes(
@@ -920,29 +920,31 @@ class OverriddenIteratorRule(Rule):
     )
 
     @staticmethod
-    def extract_iterators(node: For) -> list[ForIterator]:
+    def extract_iterated_variables(node: For) -> list[IteratedVariable]:
         """Extract iterated variables from a FOR loop header."""
-        iterators: list[ForIterator] = []
+        iterated_variables: list[IteratedVariable] = []
         for token in node.header.get_tokens(Token.ARGUMENT):
             parsed = _parse_for_variable(token.value)
             if parsed is None:
                 continue
             normalized_base, normalized_items = parsed
-            iterators.append(
-                ForIterator(raw_name=token.value, normalized_base=normalized_base, normalized_items=normalized_items)
+            iterated_variables.append(
+                IteratedVariable(
+                    raw_name=token.value, normalized_base=normalized_base, normalized_items=normalized_items
+                )
             )
-        return iterators
+        return iterated_variables
 
     def check(
         self,
         token: Token,
-        active_iterators: list[list[ForIterator]],
+        active_variables: list[list[IteratedVariable]],
         *,
         allow_escaped: bool = False,
         strip_type: bool = False,
     ) -> None:
-        """Report if ``token`` assigns to a variable currently used as a FOR loop iterator."""
-        if not self.enabled or not active_iterators:
+        """Report if ``token`` assigns to a variable that is iterated over by an active FOR loop."""
+        if not self.enabled or not active_variables:
             return
         parsed = _parse_for_variable(
             token.value,
@@ -953,12 +955,12 @@ class OverriddenIteratorRule(Rule):
         if parsed is None:
             return
         normalized_base, normalized_items = parsed
-        for loop_iterators in reversed(active_iterators):
-            for iterator in loop_iterators:
-                if iterator.is_overridden_by(normalized_base, normalized_items):
+        for loop_variables in reversed(active_variables):
+            for variable in loop_variables:
+                if variable.is_overridden_by(normalized_base, normalized_items):
                     display = token.value if allow_escaped else utils.strip_equals_from_assignment(token.value)
                     self.report(
-                        iterator=iterator.raw_name,
+                        variable=variable.raw_name,
                         node=token,
                         lineno=token.lineno,
                         col=token.col_offset + 1,
@@ -970,10 +972,10 @@ class OverriddenIteratorRule(Rule):
         self,
         node: KeywordCall,
         keyword_name: str,
-        active_iterators: list[list[ForIterator]],
+        active_variables: list[list[IteratedVariable]],
     ) -> None:
-        """Report if a ``Set * Variable`` keyword call overrides an active FOR loop iterator."""
-        if not self.enabled or not active_iterators:
+        """Report if a ``Set * Variable`` keyword call overrides a variable iterated over by an active FOR loop."""
+        if not self.enabled or not active_variables:
             return
         arguments = node.get_tokens(Token.ARGUMENT)
         if len(arguments) < 2:
@@ -983,4 +985,4 @@ class OverriddenIteratorRule(Rule):
             values = values[:-1]
         if not values:
             return
-        self.check(arguments[0], active_iterators, allow_escaped=True)
+        self.check(arguments[0], active_variables, allow_escaped=True)

@@ -1,0 +1,101 @@
+actual_fixed${/}test.robot:3:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+   |
+ 1 | *** Test Cases ***
+ 2 | Nested Run Keywords
+ 3 |     Run Keyword If    ${condition}    Run Keywords    First    Second
+   |     ^^^^^^^^^^^^^^ DEPR08
+ 4 |     Run Keyword If    ${condition}    Run Keywords    First    ${arg}    AND    Second
+ 5 |     Run Keyword Unless    ${condition}    BuiltIn.Run Keywords    First    Second
+   |
+
+actual_fixed${/}test.robot:4:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+   |
+ 2 | Nested Run Keywords
+ 3 |     Run Keyword If    ${condition}    Run Keywords    First    Second
+ 4 |     Run Keyword If    ${condition}    Run Keywords    First    ${arg}    AND    Second
+   |     ^^^^^^^^^^^^^^ DEPR08
+ 5 |     Run Keyword Unless    ${condition}    BuiltIn.Run Keywords    First    Second
+   |
+
+actual_fixed${/}test.robot:5:5 DEPR08 'Run Keyword Unless' is deprecated, use 'IF' instead
+   |
+ 3 |     Run Keyword If    ${condition}    Run Keywords    First    Second
+ 4 |     Run Keyword If    ${condition}    Run Keywords    First    ${arg}    AND    Second
+ 5 |     Run Keyword Unless    ${condition}    BuiltIn.Run Keywords    First    Second
+   |     ^^^^^^^^^^^^^^^^^^ DEPR08
+   |
+
+actual_fixed${/}test.robot:8:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+   |
+ 6 |
+ 7 | In One Branch
+ 8 |     Run Keyword If    ${condition}    First
+   |     ^^^^^^^^^^^^^^ DEPR08
+ 9 |     ...    ELSE    Run Keywords    Second    Third
+   |
+
+actual_fixed${/}test.robot:12:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 10 |
+ 11 | Other Run Keyword Variants
+ 12 |     Run Keyword If    ${condition}    Run Keyword And Ignore Error    First
+    |     ^^^^^^^^^^^^^^ DEPR08
+ 13 |     Run Keyword If    ${condition}    First    ELSE    wait_until_keyword_succeeds    3x    1s    Second
+    |
+
+actual_fixed${/}test.robot:13:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 11 | Other Run Keyword Variants
+ 12 |     Run Keyword If    ${condition}    Run Keyword And Ignore Error    First
+ 13 |     Run Keyword If    ${condition}    First    ELSE    wait_until_keyword_succeeds    3x    1s    Second
+    |     ^^^^^^^^^^^^^^ DEPR08
+    |
+
+actual_fixed${/}test.robot:16:18 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 14 |
+ 15 | With Assign
+ 16 |     ${result}    Run Keyword If    ${condition}    Run Keywords    First    AND    Second
+    |                  ^^^^^^^^^^^^^^ DEPR08
+    |
+
+actual_fixed${/}test.robot:19:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 17 |
+ 18 | Without Keywords
+ 19 |     Run Keyword If    ${condition}    Run Keywords
+    |     ^^^^^^^^^^^^^^ DEPR08
+    |
+
+actual_fixed${/}test.robot:22:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 20 |
+ 21 | Variable In Keyword Name
+ 22 |     Run Keyword If    ${condition}    @{keyword_with_args}
+    |     ^^^^^^^^^^^^^^ DEPR08
+ 23 |     Run Keyword If    ${condition}    ${keywords}[0]    ${arg}
+ 24 |     Run Keyword If    ${condition}    First    ELSE    Open ${name} Page
+    |
+
+actual_fixed${/}test.robot:23:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 21 | Variable In Keyword Name
+ 22 |     Run Keyword If    ${condition}    @{keyword_with_args}
+ 23 |     Run Keyword If    ${condition}    ${keywords}[0]    ${arg}
+    |     ^^^^^^^^^^^^^^ DEPR08
+ 24 |     Run Keyword If    ${condition}    First    ELSE    Open ${name} Page
+    |
+
+actual_fixed${/}test.robot:24:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+    |
+ 22 |     Run Keyword If    ${condition}    @{keyword_with_args}
+ 23 |     Run Keyword If    ${condition}    ${keywords}[0]    ${arg}
+ 24 |     Run Keyword If    ${condition}    First    ELSE    Open ${name} Page
+    |     ^^^^^^^^^^^^^^ DEPR08
+    |
+
+Fixed 1 issue:
+- actual_fixed${/}test.robot:
+    1 x DEPR08 (deprecated-run-keyword-if)
+
+Found 12 issues (1 fixed, 11 remaining).

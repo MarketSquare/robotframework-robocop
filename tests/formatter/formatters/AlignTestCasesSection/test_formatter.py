@@ -271,3 +271,6 @@ class TestAlignTestCasesSection(FormatterAcceptanceTest):
             configure=[f"{self.FORMATTER_NAME}.widths=24,24,16"],
             test_on_version=">=7",
         )
+
+    def test_commented_inline_if(self):
+        self.compare(source="commented_inline_if.robot")

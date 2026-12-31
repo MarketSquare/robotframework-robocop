@@ -101,11 +101,22 @@ to reflect the type of the variable. ``Create Dictionary`` keywords can be ignor
 to reflect the type of the variable. ``Create List`` keywords can be ignored by setting
 ``replace_create_list`` parameter to ``False``.
 
+## Set Variable
+
+``Set Variable`` keyword will be replaced with VAR. A list assigned to a scalar variable
+(``${copy}    Set Variable    @{items}``) is ignored, since ``VAR`` would join the items into a single string.
+A scalar assigned to a list or dictionary variable (``@{copy}    Set Variable    ${items}``) is also ignored, since
+``VAR`` would use it as a single item.
+
+Values that ``VAR`` would read as its options are escaped, for example ``${var}    Set Variable    scope=value`` is
+replaced with ``VAR    ${var}    scope\=value``.
+
 ## Set Variable If
 
 ``Set Variable If`` keyword will be replaced with IF and VAR. If value in ELSE branch is not set, implicit
 ``${None}`` value will be used. Keywords with dynamic values (``@{values}``) are ignored since they may contain
-``ELSE IF`` and ``ELSE`` branches that should be also converted. ``Set Variable If`` keywords can be ignored by setting
+``ELSE IF`` and ``ELSE`` branches that should be also converted. Values assigned to a list or dictionary variable are
+ignored as well. ``Set Variable If`` keywords can be ignored by setting
 ``replace_set_variable_if`` parameter to ``False``.
 
 
@@ -138,4 +149,29 @@ to reflect the type of the variable. ``Create List`` keywords can be ignored by 
             VAR    ${var}    less then zero
         END
         ${var}    Set Variable If    ${condition}    @{items}  # ignored
+    ```
+
+## Inline IF
+
+Inline ``IF`` with the keywords that can be replaced is converted to an ``IF`` block. Robot Framework sets the assigned
+variables to ``${None}`` (or to an empty list or dictionary) if no branch is run, so a missing ``ELSE`` branch is added.
+
+=== "Before"
+
+    ```robotframework
+    *** Keywords ***
+    Custom Keyword
+        ${var}    IF    ${condition}    Set Variable    value
+    ```
+
+=== "After"
+
+    ```robotframework
+    *** Keywords ***
+    Custom Keyword
+        IF    ${condition}
+            VAR    ${var}    value
+        ELSE
+            VAR    ${var}    ${None}
+        END
     ```

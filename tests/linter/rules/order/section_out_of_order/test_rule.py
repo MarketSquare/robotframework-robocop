@@ -40,3 +40,6 @@ class TestRuleAcceptance(RuleAcceptance):
             src_files=["golden.robot", "missing_sections.robot", "golden_without_comment_header.robot"],
             expected_file=None,
         )
+
+    def test_fix(self):
+        self.check_rule_fix(src_files=["test.robot"])

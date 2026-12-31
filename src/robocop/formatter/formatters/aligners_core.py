@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import ast
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from robot.api.parsing import ElseHeader, ElseIfHeader, ModelVisitor, Token
 from robot.parsing.model import Statement
+from robot.parsing.model.statements import Comment
 
 try:
     from robot.api.parsing import InlineIfHeader, TryHeader
@@ -17,10 +19,20 @@ from robocop.formatter.formatters import Formatter
 from robocop.formatter.utils import misc
 
 if TYPE_CHECKING:
-    from robot.parsing.model.blocks import File, For, Group, If, SettingSection, Try, VariableSection, While
+    from robot.parsing.model.blocks import (
+        File,
+        For,
+        Group,
+        If,
+        Keyword,
+        SettingSection,
+        TestCase,
+        Try,
+        VariableSection,
+        While,
+    )
     from robot.parsing.model.statements import (
         Arguments,
-        Comment,
         Documentation,
         ForHeader,
         KeywordCall,
@@ -140,6 +152,16 @@ class AlignKeywordsTestsSection(Formatter):
             )
         return doc_mode == "skip"
 
+    @staticmethod
+    def has_comment_before_inline_if(node: TestCase | Keyword) -> bool:
+        """
+        Check if there is an inline IF with a comment between its assignment and the IF.
+
+        Robot Framework parses the header of such an IF as a comment and ends the block it is in too early. It is not
+        possible to align the statements correctly then.
+        """
+        return any(isinstance(child, Comment) and child.get_token(Token.INLINE_IF) for child in ast.walk(node))
+
     def visit_If(self, node: If) -> If:  # noqa: N802
         # ignore inline ifs and their else/else if branches
         if self.is_inline:
@@ -203,7 +225,7 @@ class AlignKeywordsTestsSection(Formatter):
 
     @skip_if_disabled
     def visit_Documentation(self, node: Documentation) -> Documentation:  # noqa: N802
-        if self.skip.documentation:
+        if self.skip.documentation or misc.has_pipes(node):
             return node
         # For every line:
         # {indent}...{aligned separator}{leave rest alone}

@@ -1,0 +1,40 @@
+test.robot:4:9:4:16 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:5:9:5:16 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:6:9:6:16 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:11:9:11:19 [W] VAR14 Variable '@{my_list}' is overridden inside the FOR loop that iterates over it
+test.robot:14:9:14:18 [W] VAR14 Variable '&{my_dict}' is overridden inside the FOR loop that iterates over it
+test.robot:19:9:19:17 [W] VAR14 Variable '@{list1}' is overridden inside the FOR loop that iterates over it
+test.robot:19:33:19:41 [W] VAR14 Variable '@{list2}' is overridden inside the FOR loop that iterates over it
+test.robot:26:9:26:23 [W] VAR14 Variable '@{second_list}' is overridden inside the FOR loop that iterates over it
+test.robot:31:9:31:17 [W] VAR14 Variable '@{items}' is overridden inside the FOR loop that iterates over it
+test.robot:34:9:34:17 [W] VAR14 Variable '${first}' is overridden inside the FOR loop that iterates over it
+test.robot:35:9:35:18 [W] VAR14 Variable '${second}' is overridden inside the FOR loop that iterates over it
+test.robot:38:9:38:17 [W] VAR14 Variable '${limit}' is overridden inside the FOR loop that iterates over it
+test.robot:43:31:43:38 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:44:30:44:37 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:45:30:45:38 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:46:31:46:36 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:47:32:47:37 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:48:39:48:44 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:49:31:49:38 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:64:9:64:16 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:66:13:66:20 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:68:34:68:41 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:70:13:70:20 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:74:25:74:32 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:77:13:77:20 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:79:13:79:20 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:81:13:81:20 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:84:13:84:20 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:91:13:91:21 [W] VAR14 Variable '@{outer}' is overridden inside the FOR loop that iterates over it
+test.robot:92:13:92:21 [W] VAR14 Variable '@{inner}' is overridden inside the FOR loop that iterates over it
+test.robot:96:9:96:17 [W] VAR14 Variable '@{outer}' is overridden inside the FOR loop that iterates over it
+test.robot:99:16:99:24 [W] VAR14 Variable '@{outer}' is overridden inside the FOR loop that iterates over it
+test.robot:103:12:103:19 [W] VAR14 Variable '@{list}' is overridden inside the FOR loop that iterates over it
+test.robot:108:13:108:22 [W] VAR14 Variable '@{shared}' is overridden inside the FOR loop that iterates over it
+test.robot:114:9:114:16 [W] VAR14 Variable '@{dict}[items]' is overridden inside the FOR loop that iterates over it
+test.robot:117:9:117:16 [W] VAR14 Variable '@{dict}[${key}]' is overridden inside the FOR loop that iterates over it
+test.robot:128:31:128:46 [W] VAR14 Variable '@{items: list}' is overridden inside the FOR loop that iterates over it
+test.robot:156:9:156:17 [W] VAR14 Variable '@{items}' is overridden inside the FOR loop that iterates over it
+
+Found 38 issues.

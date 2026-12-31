@@ -51,4 +51,13 @@ test.robot:43:5 ORD01 'TEMPLATE' is in wrong place of Test Case. Recommended ord
  44 |     a    b
     |
 
-Found 6 issues.
+test.robot:44:5 ORD01 'KEYWORD' is in wrong place of Test Case. Recommended order of elements in Test Cases: DOCUMENTATION, METADATA, TAGS, TIMEOUT, SETUP, TEMPLATE, KEYWORD, TEARDOWN
+    |
+ 42 |     [Teardown]    Teardown
+ 43 |     [Template]    Do Stuff
+ 44 |     a    b
+    |     ^ ORD01
+    |
+
+Found 7 issues.
+7 fixable with the '--fix' option.

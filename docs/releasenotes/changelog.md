@@ -1,5 +1,52 @@
 # Release notes
 
+## [9.6.1](https://github.com/MarketSquare/robotframework-robocop/compare/v9.6.0...v9.6.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* mark the fix of wrong-case-in-keyword-call as unsafe ([#2038](https://github.com/MarketSquare/robotframework-robocop/issues/2038)) ([a777816](https://github.com/MarketSquare/robotframework-robocop/commit/a77781695fa608beccaf5209d703c36a7c9576ea))
+
+## [9.6.0](https://github.com/MarketSquare/robotframework-robocop/compare/v9.5.1...v9.6.0) (2026-12-29)
+
+
+### Features
+
+* add overridden-iterated-variable rule ([#2011](https://github.com/MarketSquare/robotframework-robocop/issues/2011)) ([7c58d80](https://github.com/MarketSquare/robotframework-robocop/commit/7c58d80807f4401d47e183b3cd72726d29202841))
+* **NAME04:** replace underscores in keyword names with --fix ([#2021](https://github.com/MarketSquare/robotframework-robocop/issues/2021)) ([da0bfcf](https://github.com/MarketSquare/robotframework-robocop/commit/da0bfcf5c82a7496fd5e5c49770493fea227829b))
+* **ORD03:** move a section header to its recommended place with --fix ([#2023](https://github.com/MarketSquare/robotframework-robocop/issues/2023)) ([5984e65](https://github.com/MarketSquare/robotframework-robocop/commit/5984e651a97d87415c16073820acde6f3e473a59))
+
+
+### Bug Fixes
+
+* add missing ELSE for inline IF in ReplaceWithVAR ([#2025](https://github.com/MarketSquare/robotframework-robocop/issues/2025)) ([01c2026](https://github.com/MarketSquare/robotframework-robocop/commit/01c2026203bef98167b048aff085ea099dafa5aa))
+* don't break documentation with pipes in NormalizeSeparators ([#2014](https://github.com/MarketSquare/robotframework-robocop/issues/2014)) ([221df8a](https://github.com/MarketSquare/robotframework-robocop/commit/221df8ae9cb207e8326f22b5efefedc0c3e349cd))
+* don't repeat the condition of inline IFs in AlignTemplatedTestCases ([#2015](https://github.com/MarketSquare/robotframework-robocop/issues/2015)) ([8221b41](https://github.com/MarketSquare/robotframework-robocop/commit/8221b419387dfddb97516c47b07afd364183e256))
+* handle invalid variable names in RenameVariables ([#2032](https://github.com/MarketSquare/robotframework-robocop/issues/2032)) ([1998b03](https://github.com/MarketSquare/robotframework-robocop/commit/1998b03a4d0ce93a346b3ee7aeca0867d326fe42))
+* inline IF with a comment after the assignment in the alignment formatters ([#2029](https://github.com/MarketSquare/robotframework-robocop/issues/2029)) ([d6493a9](https://github.com/MarketSquare/robotframework-robocop/commit/d6493a9bb0c5c65d24dc7128085c9b4e3d3a070c))
+* keep all branches of multi-line inline IFs in NormalizeSeparators ([#2019](https://github.com/MarketSquare/robotframework-robocop/issues/2019)) ([7b296e3](https://github.com/MarketSquare/robotframework-robocop/commit/7b296e303cf905b7dc137af18af4d37a2db7c64a))
+* keep execution order when fixing ORD01 and ORD02 ([#2028](https://github.com/MarketSquare/robotframework-robocop/issues/2028)) ([f279208](https://github.com/MarketSquare/robotframework-robocop/commit/f2792086419b4e21009f7f0a65af7a8e82bc809f))
+* keep IF blocks when the keyword uses ELSE in InlineIf ([#2017](https://github.com/MarketSquare/robotframework-robocop/issues/2017)) ([582403f](https://github.com/MarketSquare/robotframework-robocop/commit/582403f2b96cb7b9ace47eb4b1bc5904f53d907b))
+* keep lists assigned to scalars in ReplaceWithVAR ([#2027](https://github.com/MarketSquare/robotframework-robocop/issues/2027)) ([9f51944](https://github.com/MarketSquare/robotframework-robocop/commit/9f51944f1194bdd5cdb2488074779b4fc4741424))
+* keep the line breaks of multi-line inline IFs in NormalizeNewLines ([#2026](https://github.com/MarketSquare/robotframework-robocop/issues/2026)) ([07c3714](https://github.com/MarketSquare/robotframework-robocop/commit/07c3714653a8b17ab597318628eb14ed7c4cc8df))
+* keep the text of tags with multiple variables in NormalizeTags ([#2013](https://github.com/MarketSquare/robotframework-robocop/issues/2013)) ([4d18636](https://github.com/MarketSquare/robotframework-robocop/commit/4d1863662b629fd870789d014e9272b73c67087d))
+* keep the type of lists and dictionaries in ReplaceWithVAR ([#2016](https://github.com/MarketSquare/robotframework-robocop/issues/2016)) ([4c5b7db](https://github.com/MarketSquare/robotframework-robocop/commit/4c5b7db07aeb474bc9e61fd7510348cbc0efa436))
+* keep values unchanged when replacing keywords with VAR ([#2033](https://github.com/MarketSquare/robotframework-robocop/issues/2033)) ([bc76021](https://github.com/MarketSquare/robotframework-robocop/commit/bc760217d42f52ba253682ba31ef946b7e5a8954))
+* keep variables and comments in ReplaceWithVAR ([#2024](https://github.com/MarketSquare/robotframework-robocop/issues/2024)) ([38d85e0](https://github.com/MarketSquare/robotframework-robocop/commit/38d85e0d6e39bea0d2fb10cf1e8188e034d5470f))
+* **KW06:** a keyword from the suite file wins over the same name in resources ([#2020](https://github.com/MarketSquare/robotframework-robocop/issues/2020)) ([4ab26a0](https://github.com/MarketSquare/robotframework-robocop/commit/4ab26a0b3a6ea175ea095cfd3db2680823c2edd9))
+* resolve escaped names of Set Local Variable in RenameVariables ([#2018](https://github.com/MarketSquare/robotframework-robocop/issues/2018)) ([cd1d3f4](https://github.com/MarketSquare/robotframework-robocop/commit/cd1d3f4c6831a63de71bbac1aab8f3f8e6cc5418))
+* use configured separator before comments moved from inline IF ([#2034](https://github.com/MarketSquare/robotframework-robocop/issues/2034)) ([930b705](https://github.com/MarketSquare/robotframework-robocop/commit/930b705f0f852cf3bf0aeb3c59139f0afbb90c68))
+
+
+### Documentation
+
+* correct the name of the option for unsafe fixes ([#2031](https://github.com/MarketSquare/robotframework-robocop/issues/2031)) ([32fd328](https://github.com/MarketSquare/robotframework-robocop/commit/32fd328fa58719a8a306f18b5877d19be29a050b))
+
+
+### Refactoring
+
+* rename overridden-iterator rule to overridden-iterated-variable ([#2035](https://github.com/MarketSquare/robotframework-robocop/issues/2035)) ([e43cbe1](https://github.com/MarketSquare/robotframework-robocop/commit/e43cbe195ff2b6e60fe75d32537d3e0dbef90bbf))
+
 ## [9.5.1](https://github.com/MarketSquare/robotframework-robocop/compare/v9.5.0...v9.5.1) (2026-12-09)
 
 

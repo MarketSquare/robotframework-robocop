@@ -1,5 +1,12 @@
 # Release notes
 
+## [9.6.1](https://github.com/MarketSquare/robotframework-robocop/compare/v9.6.0...v9.6.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* mark the fix of wrong-case-in-keyword-call as unsafe ([#2038](https://github.com/MarketSquare/robotframework-robocop/issues/2038)) ([a777816](https://github.com/MarketSquare/robotframework-robocop/commit/a77781695fa608beccaf5209d703c36a7c9576ea))
+
 ## [9.6.0](https://github.com/MarketSquare/robotframework-robocop/compare/v9.5.1...v9.6.0) (2026-12-29)
 
 

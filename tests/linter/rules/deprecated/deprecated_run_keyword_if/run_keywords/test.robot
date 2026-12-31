@@ -11,6 +11,13 @@ Keyword Name From Variable
     Run Keyword If    ${condition}    Run Keywords    ${keyword}    ${arg}    AND    Second
     Run Keyword If    ${condition}    Run Keywords    First    ${keyword}
     Run Keyword If    ${condition}    @{keyword_with_args}
+    Run Keyword If    ${condition}    Run Keywords    First    ${keywords}[0]
+    Run Keyword If    ${condition}    ${keywords}[name]    ${arg}
+    Run Keyword If    ${condition}    Open ${name} Page    ${arg}    ELSE    %{KEYWORD}
+
+Keyword Name Like Statement
+    Run Keyword If    ${condition}    Run Keywords    First    RETURN
+    Run Keyword If    ${condition}    BREAK    ${arg}    ELSE    Return    ${arg}
 
 List Variable
     Run Keyword If    ${condition}    Run Keywords    @{keywords}

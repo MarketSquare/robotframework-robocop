@@ -33,6 +33,29 @@ Keyword Name From Variable
     IF    ${condition}
         Run Keyword    @{keyword_with_args}
     END
+    IF    ${condition}
+        First
+        Run Keyword    ${keywords}[0]
+    END
+    IF    ${condition}
+        Run Keyword    ${keywords}[name]    ${arg}
+    END
+    IF    ${condition}
+        Run Keyword    Open ${name} Page    ${arg}
+    ELSE
+        Run Keyword    %{KEYWORD}
+    END
+
+Keyword Name Like Statement
+    IF    ${condition}
+        First
+        Run Keyword    RETURN
+    END
+    IF    ${condition}
+        Run Keyword    BREAK    ${arg}
+    ELSE
+        Return    ${arg}
+    END
 
 List Variable
     IF    ${condition}

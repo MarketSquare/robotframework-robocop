@@ -57,6 +57,12 @@ Keyword Name Like Statement
         Return    ${arg}
     END
 
+Escaped Keyword Name
+    IF    ${condition}
+        First
+        Run Keyword    \No Operation
+    END
+
 List Variable
     IF    ${condition}
         Run Keywords    @{keywords}

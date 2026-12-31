@@ -1,5 +1,5 @@
-Fixed 18 issues:
+Fixed 19 issues:
 - actual_fixed${/}test.robot:
-    18 x DEPR08 (deprecated-run-keyword-if)
+    19 x DEPR08 (deprecated-run-keyword-if)
 
-Found 18 issues (18 fixed, 0 remaining).
+Found 19 issues (19 fixed, 0 remaining).

@@ -19,6 +19,9 @@ Keyword Name Like Statement
     Run Keyword If    ${condition}    Run Keywords    First    RETURN
     Run Keyword If    ${condition}    BREAK    ${arg}    ELSE    Return    ${arg}
 
+Escaped Keyword Name
+    Run Keyword If    ${condition}    Run Keywords    First    \No Operation
+
 List Variable
     Run Keyword If    ${condition}    Run Keywords    @{keywords}
     Run Keyword If    ${condition}    Run Keywords    First    @{keywords}

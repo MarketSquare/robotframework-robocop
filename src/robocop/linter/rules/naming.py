@@ -177,7 +177,9 @@ def wrong_case_in_keyword_fix(
     """
     Create a fix that capitalizes the keyword name according to the configured convention.
 
-    Keyword names are case-insensitive in Robot Framework, so renaming does not change the behaviour.
+    Keyword names are case-insensitive in Robot Framework, so renaming a keyword does not change the behaviour.
+    Keyword calls are different: a call can contain the value of an embedded argument, and the new case would be
+    passed to the keyword. The fix for calls is unsafe for this reason.
     Names matching the configured ``pattern`` are not fixed, since the pattern marks the words that are
     accepted as they are.
     """
@@ -199,7 +201,7 @@ def wrong_case_in_keyword_fix(
     return Fix(
         edits=[edit],
         message=f"Rename '{keyword_name}' to '{new_name}'",
-        applicability=FixApplicability.SAFE,
+        applicability=FixApplicability.UNSAFE if is_keyword_call else FixApplicability.SAFE,
     )
 
 
@@ -1150,9 +1152,11 @@ class WrongCaseInKeywordCallRule(FixableRule):
     See the sibling rule [wrong-case-in-keyword-name](#name02-wrong-case-in-keyword-name) that checks keyword definition
     naming convention.
 
-    Keyword names are case-insensitive in Robot Framework, so the name can be capitalized automatically with the
-    ``--fix`` option. The optional library name prefix is not modified. Names matching the configured ``pattern``
-    are reported, but not fixed.
+    The name can be capitalized automatically with the ``--fix --unsafe-fixes`` options. Keyword names are
+    case-insensitive in Robot Framework, but the fix is unsafe because the call can also contain the value of an
+    embedded argument: ``Log in as admin`` would pass ``Admin`` to the keyword ``Log In As ${user}``. Values in quotes
+    and variables are not modified, and neither is the optional library name prefix. Names matching the configured
+    ``pattern`` are reported, but not fixed.
     """
 
     name = "wrong-case-in-keyword-call"

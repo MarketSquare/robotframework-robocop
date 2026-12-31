@@ -322,6 +322,8 @@ def run_keyword_if_to_branched(
     prev_if: If | None = None
     skipped_comments: list[Token] = []
     branches = list(_run_keyword_if_split_args(raw_args, ("ELSE", "ELSE IF"), assign=assign))
+    if not all(branches):  # there is no condition
+        return node
     comments = _run_keyword_if_comments(node, branches)
     for branch, branch_comments in zip(reversed(branches), reversed(comments), strict=True):
         if branch[0].value == "ELSE":
@@ -364,10 +366,9 @@ def run_keyword_if_to_branched(
         skipped_comments = []
         if_block = If(header=header, body=keywords, orelse=prev_if)
         prev_if = if_block
-    if prev_if is None:
-        return node
-    prev_if.end = end
-    return prev_if
+    if prev_if is not None:
+        prev_if.end = end
+    return prev_if or node
 
 
 def get_comments(tokens: list[Token]) -> list[Token]:

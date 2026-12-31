@@ -268,16 +268,41 @@ def _run_keyword_if_args_to_keyword(
     return KeywordCall.from_tokens(separated_tokens)
 
 
+def _split_run_keywords(args: list[Token]) -> list[list[Token]]:
+    """
+    Split the arguments of ``Run Keywords`` into keywords with their arguments, like Robot Framework does.
+
+    Every argument is a keyword without arguments if there is no ``AND``. The result is empty if the keywords can't
+    be split: a keyword name is a list variable, or a keyword is missing before or after ``AND``.
+    """
+    if any(arg.value == "AND" for arg in args):
+        keywords: list[list[Token]] = [[]]
+        for arg in args:
+            if arg.value == "AND":
+                keywords.append([])
+            else:
+                keywords[-1].append(arg)
+    else:
+        keywords = [[arg] for arg in args]
+    if any(not keyword or keyword[0].value.startswith("@{") for keyword in keywords):
+        return []
+    return keywords
+
+
 def _run_keyword_if_create_keywords(
     arg_tokens: list[Token], assign: list[Token], indent: str, separator: str
 ) -> list[KeywordCall]:
     keyword_name = normalize_name(arg_tokens[0].value)
-    if keyword_name == "runkeywords":
-        return [
-            _run_keyword_if_args_to_keyword(keyword[1:], assign, indent, separator)
-            for keyword in _run_keyword_if_split_args(arg_tokens, ("AND",))
-        ]
-    if is_var(keyword_name):
+    # Run Keywords does not return the values of the keywords, so it has to stay if there are variables to assign
+    if keyword_name == "runkeywords" and not assign:
+        keywords = _split_run_keywords(arg_tokens[1:])
+        if keywords:
+            return [
+                keyword_call
+                for keyword in keywords
+                for keyword_call in _run_keyword_if_create_keywords(keyword, assign, indent, separator)
+            ]
+    if is_var(keyword_name) or keyword_name.startswith("@{"):
         keyword_token = Token(Token.KEYWORD_NAME, "Run Keyword")
         arg_tokens = [keyword_token, *arg_tokens]
     return [_run_keyword_if_args_to_keyword(arg_tokens, assign, indent, separator)]

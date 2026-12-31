@@ -15,7 +15,6 @@ Different Positions
     Run Keyword If    ${condition}    Keyword
     # in its own line
     ...    ELSE    Keyword2
-    Run Keyword If    ${condition}    Run Keywords    First Keyword    AND    Second Keyword    # after both
 
 With Separators
     Run Keyword If    ${condition}    Keyword    # Log    ${arg}

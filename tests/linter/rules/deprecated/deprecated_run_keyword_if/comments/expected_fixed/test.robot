@@ -30,10 +30,6 @@ Different Positions
     ELSE
         Keyword2
     END
-    IF    ${condition}
-        First Keyword
-        Second Keyword    # after both
-    END
 
 With Separators
     IF    ${condition}

@@ -279,9 +279,10 @@ def _needs_run_keyword(name: str) -> bool:
     Check if a keyword that is called by ``Run Keyword If`` can only be called with ``Run Keyword`` outside of it.
 
     At the start of a line, a variable is an assignment and a name such as ``RETURN`` is a statement. Variables in
-    other places of the name are replaced only by ``Run Keyword``, unless the keyword has embedded arguments.
+    other places of the name and escaped characters are replaced only by ``Run Keyword``, unless the variable is the
+    value of an embedded argument.
     """
-    return name in STATEMENT_NAMES or bool(search_variable(name, ignore_errors=True))
+    return name in STATEMENT_NAMES or "\\" in name or bool(search_variable(name, ignore_errors=True))
 
 
 def _split_run_keywords(args: list[Token]) -> list[list[Token]]:

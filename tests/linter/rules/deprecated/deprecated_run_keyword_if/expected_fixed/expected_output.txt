@@ -5,24 +5,32 @@ actual_fixed${/}test_fix.robot:2:16 DEPR08 'Run Keyword If' is deprecated, use '
    |                ^^^^^^^^^^^^^^ DEPR08
    |
 
-actual_fixed${/}test_fix.robot:55:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
+actual_fixed${/}test_fix.robot:28:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
     |
- 53 |
- 54 | Empty Run Keyword If
- 55 |     Run Keyword If
+ 26 |
+ 27 | Run Keyword If With Run Keywords
+ 28 |     Run Keyword If    ${condition}    Run Keywords    First Keyword    AND    Second Keyword    1    2
     |     ^^^^^^^^^^^^^^ DEPR08
     |
 
-actual_fixed${/}test_fix.robot:58:19 DEPR08 'Run Keyword Unless' is deprecated, use 'IF' instead
+actual_fixed${/}test_fix.robot:52:5 DEPR08 'Run Keyword If' is deprecated, use 'IF' instead
     |
- 56 |
- 57 | Templated Test
- 58 |     [Template]    Run Keyword Unless
+ 50 |
+ 51 | Empty Run Keyword If
+ 52 |     Run Keyword If
+    |     ^^^^^^^^^^^^^^ DEPR08
+    |
+
+actual_fixed${/}test_fix.robot:55:19 DEPR08 'Run Keyword Unless' is deprecated, use 'IF' instead
+    |
+ 53 |
+ 54 | Templated Test
+ 55 |     [Template]    Run Keyword Unless
     |                   ^^^^^^^^^^^^^^^^^^ DEPR08
     |
 
-Fixed 7 issues:
+Fixed 6 issues:
 - actual_fixed${/}test_fix.robot:
-    7 x DEPR08 (deprecated-run-keyword-if)
+    6 x DEPR08 (deprecated-run-keyword-if)
 
-Found 10 issues (7 fixed, 3 remaining).
+Found 10 issues (6 fixed, 4 remaining).

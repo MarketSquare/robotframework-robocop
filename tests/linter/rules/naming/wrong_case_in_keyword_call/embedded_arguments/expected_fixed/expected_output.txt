@@ -1,0 +1,18 @@
+actual_fixed${/}test.robot:3:5 NAME18 Keyword name 'Log in as admin' does not follow case convention
+   |
+ 1 | *** Test Cases ***
+ 2 | Values Would Change
+ 3 |     Log in as admin
+   |     ^^^^^^^^^^^^^^^ NAME18
+ 4 |     Select cat from the list
+   |
+
+actual_fixed${/}test.robot:4:5 NAME18 Keyword name 'Select cat from the list' does not follow case convention
+   |
+ 2 | Values Would Change
+ 3 |     Log in as admin
+ 4 |     Select cat from the list
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^ NAME18
+   |
+
+Found 2 issues.

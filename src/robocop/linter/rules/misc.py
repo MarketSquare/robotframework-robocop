@@ -68,6 +68,7 @@ EMPTY_COMPARISON = frozenset({"${true}", "${false}", "true", "false", "[]", "{}"
 NEGATIVE_CONDITION_PARTS = 4  # not ${variable} is None
 # Two character operators need to be listed before the single character ones sharing a prefix (e.g. '>=' before '>').
 COMPARISON_OPERATORS = ("==", "!=", ">=", "<=", ">", "<")
+SHIFT_OPERATORS = ("<<", ">>")
 
 
 def tokens_length(tokens: list[Token]) -> int:
@@ -1090,7 +1091,8 @@ def find_unspaced_operators(condition: str) -> list[tuple[str, int]]:
     Find comparison operators that are missing surrounding whitespace.
 
     Returns a list of ``(operator, index)`` tuples where ``index`` is the 0-based position of the operator inside
-    the condition string. Operators found inside string literals are ignored to avoid false positives.
+    the condition string. Operators found inside string literals are ignored to avoid false positives. The shift
+    operators ``<<`` and ``>>`` are not comparisons and are ignored as well.
     """
     found: list[tuple[str, int]] = []
     quote: str | None = None
@@ -1106,6 +1108,9 @@ def find_unspaced_operators(condition: str) -> list[tuple[str, int]]:
         if char in "\"'":
             quote = char
             index += 1
+            continue
+        if condition.startswith(SHIFT_OPERATORS, index):
+            index += 2
             continue
         operator = next((op for op in COMPARISON_OPERATORS if condition.startswith(op, index)), None)
         if operator is None:

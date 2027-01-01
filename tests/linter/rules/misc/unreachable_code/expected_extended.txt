@@ -147,5 +147,25 @@ test.robot:123:5 MISC10 Unreachable code after RETURN statement
      | Suggestion: Remove the unreachable code.
      |
 
-Found 14 issues.
-14 fixable with the '--fix' option.
+test.robot:127:5 MISC10 Unreachable code after RETURN statement
+     |
+ 125 | Settings after RETURN
+ 126 |     RETURN    ${value}
+ 127 |     Log    unreachable
+     |     ^^^^^^^^^^^^^^^^^^ MISC10
+ 128 |     [Arguments]    ${value}
+ 129 |     Log    after the setting
+     | Suggestion: Remove the unreachable code.
+     |
+
+test.robot:134:5 MISC10 Unreachable code after RETURN statement
+     |
+ 132 |     RETURN
+ 133 |     [Setup]    Log    setup still runs
+ 134 |     Log    unreachable
+     |     ^^^^^^^^^^^^^^^^^^ MISC10
+     | Suggestion: Remove the unreachable code.
+     |
+
+Found 16 issues.
+16 fixable with the '--fix' option.

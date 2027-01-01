@@ -121,3 +121,14 @@ Break Example
     END
     RETURN
     IF    $condition    RETURN
+
+Settings after RETURN
+    RETURN    ${value}
+    Log    unreachable
+    [Arguments]    ${value}
+    Log    after the setting
+
+Setup after RETURN
+    RETURN
+    [Setup]    Log    setup still runs
+    Log    unreachable

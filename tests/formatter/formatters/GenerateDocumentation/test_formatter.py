@@ -48,6 +48,13 @@ class TestGenerateDocumentation(FormatterAcceptanceTest):
         )
         self.compare_file(source, "template_with_defaults.robot")
 
+    def test_non_ascii_template(self):
+        template_path = Path(__file__).parent / "source" / "non_ascii_template.txt"
+        self.compare(
+            source="non_ascii_template.robot",
+            configure=[f"{self.FORMATTER_NAME}.doc_template={template_path}"],
+        )
+
     # def test_invalid_template_path(self):  # TODO check test error output
     #     template_path = "invalid/path.jinja"
     #     configure = [

@@ -177,7 +177,7 @@ class GenerateDocumentation(Formatter):
                     template,
                     "The template path does not exist or cannot be found.",
                 )
-        with open(template_path) as fp:
+        with open(template_path, encoding="utf-8") as fp:
             return fp.read()
 
     def visit_Keyword(self, node: Keyword) -> Keyword:  # noqa: N802

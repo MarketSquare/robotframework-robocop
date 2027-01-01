@@ -127,6 +127,8 @@ based on the keyword data. Here is the default template:
 The Jinja syntax is described in [Jinja documentation](https://jinja.palletsprojects.com/en/3.1.x/templates/). You can use it as
 a reference to create your own template. The following subsections explain in detail possible features.
 
+The template file needs to use UTF-8 encoding.
+
 Path to template can be absolute or relative (to working directory or configuration file directory):
 
 === ":octicons-command-palette-24: absolute path"

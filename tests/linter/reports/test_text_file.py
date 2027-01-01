@@ -45,6 +45,20 @@ class TestJSONReport:
         actual_report = (tmp_path / "robocop.txt").read_text()
         assert actual_report == expected_report
 
+    def test_non_ascii_message(self, empty_config, rule, rule2, tmp_path):
+        # arrange
+        rule.message = "Some description with Á →"
+        issues = generate_issues(empty_config, rule, rule2, tmp_path)
+
+        # act
+        report = TextFile(empty_config)
+        with working_directory(tmp_path):
+            report.generate_report(Diagnostics(issues))
+
+        # assert
+        actual_report = (tmp_path / "robocop.txt").read_text(encoding="utf-8")
+        assert actual_report.count("[W] 0101 Some description with Á → (some-message)") == 2
+
     def test_empty_results(self, empty_config, tmp_path):
         # Arrange
         output_file = tmp_path / "report.txt"

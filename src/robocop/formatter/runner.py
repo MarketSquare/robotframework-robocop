@@ -424,7 +424,7 @@ class FileFormatter:
 
     def get_line_ending(self, path: str) -> str:
         if self.config.formatter.whitespace_config.line_ending == "auto":
-            with open(path) as f:
+            with open(path, encoding="utf-8") as f:
                 f.readline()
                 if f.newlines is None:
                     return os.linesep

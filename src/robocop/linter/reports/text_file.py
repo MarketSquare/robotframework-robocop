@@ -62,7 +62,7 @@ class TextFile(robocop.linter.reports.FileReport):
         output_path = Path(self.output_path)
         try:
             output_path.parent.mkdir(exist_ok=True, parents=True)
-            with open(output_path, "w") as text_file:
+            with open(output_path, "w", encoding="utf-8") as text_file:
                 text_file.write("\n".join(messages))
         except OSError as err:
             raise FatalError(f"Failed to write TextFile report to {output_path}: {err}") from None

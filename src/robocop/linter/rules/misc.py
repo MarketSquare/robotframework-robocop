@@ -740,11 +740,21 @@ class InlineIfCanBeUsedRule(FixableRule):
         )
 
 
+UNREACHABLE_CODE_SETTINGS = frozenset(
+    {"ARGUMENTS", "DOCUMENTATION", "RETURN", "SETUP", "TAGS", "TEARDOWN", "TEMPLATE", "TIMEOUT"}
+)
+
+
+def is_setting(node: object) -> bool:
+    """Return True for a setting such as [Arguments] or [Teardown], which stays effective wherever it is written."""
+    return getattr(node, "type", None) in UNREACHABLE_CODE_SETTINGS
+
+
 def unreachable_code_end_line(body: list[Node], start_index: int) -> int | None:
     """Return the last line of the code that never runs after the statement at start_index."""
     end_line = None
     for child in body[start_index:]:
-        if isinstance(child, Teardown):
+        if is_setting(child):
             break
         if not isinstance(child, (EmptyLine, Comment)):
             end_line = child.end_lineno or child.lineno
@@ -800,7 +810,7 @@ class UnreachableCodeRule(FixableRule):
         for index, child in enumerate(node.body):
             if isinstance(child, (utils.RETURN_CLASSES.return_class, Break, Continue)):
                 statement_node = child
-            elif not isinstance(child, (EmptyLine, Comment, Teardown)) and statement_node is not None:
+            elif not isinstance(child, (EmptyLine, Comment)) and not is_setting(child) and statement_node is not None:
                 token = statement_node.data_tokens[0]
                 reported_node = child.header if hasattr(child, "header") else child
                 code_after_statement = reported_node.data_tokens[0]
@@ -823,7 +833,7 @@ class UnreachableCodeRule(FixableRule):
         return Fix(
             edits=[edit],
             message="Remove the unreachable code",
-            applicability=FixApplicability.SAFE,
+            applicability=FixApplicability.UNSAFE,
         )
 
 

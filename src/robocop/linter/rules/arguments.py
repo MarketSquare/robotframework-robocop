@@ -136,7 +136,7 @@ class UndefinedArgumentDefaultRule(FixableRule):
         )
 
 
-class UndefinedArgumentValueRule(Rule):
+class UndefinedArgumentValueRule(FixableRule):
     r"""
     When calling a keyword, it can accept named arguments.
 
@@ -155,6 +155,9 @@ class UndefinedArgumentValueRule(Rule):
         Test case
             My Amazing Keyword    argument_name=
 
+    The fix replaces the empty value with ``${EMPTY}``, which is what the syntax already means. It is unsafe because
+    a positional argument can end with ``=`` without being a named argument.
+
     """
 
     name = "undefined-argument-value"
@@ -166,6 +169,8 @@ class UndefinedArgumentValueRule(Rule):
         clean_code=sonar_qube.CleanCodeAttribute.CLEAR, issue_type=sonar_qube.SonarQubeIssueType.CODE_SMELL
     )
     deprecated_names = ("0933",)
+    fix_availability = FixAvailability.ALWAYS
+    fix_suggestion = "Add ${EMPTY} as the value (e.g., 'message=${EMPTY}')."
 
     # used by AssertionEngine library
     assertion_operators: ClassVar[set[str]] = {"==", "!=", "<", ">", "<=", ">=", "*=", "^=", "$=", "$"}
@@ -193,6 +198,22 @@ class UndefinedArgumentValueRule(Rule):
                 end_col=token.col_offset + len(token.value) + 1,
                 arg_name=arg_name,
             )
+
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+        """Add ${EMPTY} as the value of the named argument."""
+        if diag.range.start.line != diag.range.end.line:
+            return None
+        line = source_lines[diag.range.start.line - 1]
+        current = line[diag.range.start.character - 1 : diag.range.end.character - 1]
+        arg_name = str(diag.reported_arguments["arg_name"])
+        if current != f"{arg_name}=":
+            return None
+        edit = TextEdit.replace_at_range(self.rule_id, self.name, diag.range, f"{arg_name}=${{EMPTY}}")
+        return Fix(
+            edits=[edit],
+            message=f"Replace '{current}' with '{arg_name}=${{EMPTY}}'",
+            applicability=FixApplicability.UNSAFE,
+        )
 
 
 class InvalidArgumentsRule(Rule):

@@ -6,3 +6,4 @@ test.robot:6:12 [W] ARG04 Undefined argument value, use A great log message=${EM
 test.robot:7:12 [W] ARG04 Undefined argument value, use A great log message =${EMPTY} instead
 
 Found 6 issues.
+6 fixable with the '--fix' option.

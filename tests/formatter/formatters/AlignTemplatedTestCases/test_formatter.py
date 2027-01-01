@@ -66,6 +66,9 @@ class TestAlignTemplatedTestCases(FormatterAcceptanceTest):
     def test_partly_templated(self):
         self.compare(source="partly_templated.robot", configure=[self.KEEP])
 
+    def test_tasks(self):
+        self.compare(source="tasks.robot")
+
     @pytest.mark.parametrize("headers", ["header", "no_header"])
     @pytest.mark.parametrize("mode", ["split", "split_on_settings", "keep"])
     def test_args_with_test(self, mode, headers):

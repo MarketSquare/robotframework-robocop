@@ -1,5 +1,21 @@
 # Release notes
 
+## [9.7.0](https://github.com/MarketSquare/robotframework-robocop/compare/v9.6.1...v9.7.0) (2027-01-01)
+
+
+### Features
+
+* **ARG04:** add ${EMPTY} for an undefined argument value with --fix ([#2042](https://github.com/MarketSquare/robotframework-robocop/issues/2042)) ([4ade7b8](https://github.com/MarketSquare/robotframework-robocop/commit/4ade7b8e069e4eaace042d923c9564b064ac9ea3))
+
+
+### Bug Fixes
+
+* don't break shift operators with the fix of not-enough-whitespace-around-operator ([#2044](https://github.com/MarketSquare/robotframework-robocop/issues/2044)) ([f381641](https://github.com/MarketSquare/robotframework-robocop/commit/f3816419a5f1fd006eabf033f43626ed09f2c322))
+* keep comments with the fix of deprecated-run-keyword-if ([#2041](https://github.com/MarketSquare/robotframework-robocop/issues/2041)) ([3a1685b](https://github.com/MarketSquare/robotframework-robocop/commit/3a1685b53a46817eb4fe900f8b0761ce862c8bab))
+* keep the Tasks section header in place in AlignTemplatedTestCases ([#2046](https://github.com/MarketSquare/robotframework-robocop/issues/2046)) ([85c5af7](https://github.com/MarketSquare/robotframework-robocop/commit/85c5af76e0cc6a9eb1e5bb92903a8f294167af67))
+* run the same keywords after the fix of deprecated-run-keyword-if ([#2040](https://github.com/MarketSquare/robotframework-robocop/issues/2040)) ([e5baea9](https://github.com/MarketSquare/robotframework-robocop/commit/e5baea97af638cd773993af56bd6478465a0a18f))
+* use utf-8 for documentation templates, text_file report and line ending detection ([#2047](https://github.com/MarketSquare/robotframework-robocop/issues/2047)) ([271fce1](https://github.com/MarketSquare/robotframework-robocop/commit/271fce184f8b7bba9f1906257a6349b166ec34c8))
+
 ## [9.6.1](https://github.com/MarketSquare/robotframework-robocop/compare/v9.6.0...v9.6.1) (2026-12-31)
 
 

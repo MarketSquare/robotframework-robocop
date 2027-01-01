@@ -41,6 +41,9 @@ SETTING_TYPES = frozenset(
     }
 )
 
+# ``"TASK HEADER"`` was added in Robot Framework 6.0; older versions use ``Token.TESTCASE_HEADER``.
+SECTION_HEADER_TYPES = (Token.TESTCASE_HEADER, "TASK HEADER")
+
 SPLIT = "split"
 SPLIT_ON_SETTINGS = "split_on_settings"
 KEEP = "keep"
@@ -228,7 +231,7 @@ class AlignTemplatedTestCases(Formatter):
     def visit_Statement(self, statement: Statement) -> Statement:  # noqa: N802
         if statement.type == Token.TESTCASE_NAME:
             return statement
-        if statement.type == Token.TESTCASE_HEADER:
+        if statement.type in SECTION_HEADER_TYPES:
             self.align_header(statement)
         elif self.split_current_test and is_setting(statement):
             self.align_indented(statement)
@@ -251,6 +254,9 @@ class AlignTemplatedTestCases(Formatter):
                 separator = (self.widths[index] - len(token.value) + self.formatting_config.space_count) * " "
             tokens.append(Token(Token.SEPARATOR, separator))
         tokens.append(statement.data_tokens[-1])
+        for comment in statement.get_tokens(Token.COMMENT):
+            tokens.append(Token(Token.SEPARATOR, self.formatting_config.space_count * " "))
+            tokens.append(comment)
         tokens.append(statement.tokens[-1])  # eol
         statement.tokens = tokens
         return statement
@@ -336,7 +342,7 @@ class ColumnWidthCounter(ModelVisitor):  # type: ignore[misc]
     def visit_Statement(self, statement: Statement) -> None:  # noqa: N802
         if statement.type in (Token.COMMENT, Token.DOCUMENTATION):
             return
-        if statement.type == Token.TESTCASE_HEADER:
+        if statement.type in SECTION_HEADER_TYPES:
             if len(statement.data_tokens) > 1:
                 self.header_with_cols = True
                 self._count_widths_from_statement(statement)

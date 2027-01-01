@@ -102,3 +102,11 @@ Break Example
         END
     END
     RETURN
+
+Settings after RETURN
+    RETURN    ${value}
+    [Arguments]    ${value}
+
+Setup after RETURN
+    RETURN
+    [Setup]    Log    setup still runs

@@ -40,3 +40,12 @@ Not a condition
     IF    ${text} == "a<b"
         Log    ${text}
     END
+
+Shift operators
+    IF    (${value} >> ${bit}) & 1 == 1
+        Log    ${value}
+    END
+    WHILE    ${value}<<1 <= 8
+        ${value}    Evaluate    ${value} << 1
+    END
+    Should Be True    ${value} >= (1 << ${bit})

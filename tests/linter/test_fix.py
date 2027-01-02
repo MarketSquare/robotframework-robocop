@@ -774,9 +774,9 @@ def test_run_check_fix_with_provided_model_does_not_corrupt_disk(tmp_path):
         "]\n",
         encoding="utf-8",
     )
-    buffer_text = "*** Variables ***\n${one}   1\n${two}           2\n"
+    buffer_text = "*** Variables ***\n${ONE}   1\n${TWO}           2\n"
     # Disk already carries the fixed content from a previous pass, diverging from the editor buffer.
-    disk_text = "*** Variables ***\n${one}=   1\n${two}=           2\n"
+    disk_text = "*** Variables ***\n${ONE}=   1\n${TWO}=           2\n"
 
     source = tmp_path / "test.robot"
     source.write_text(disk_text, encoding="utf-8")
@@ -790,4 +790,4 @@ def test_run_check_fix_with_provided_model_does_not_corrupt_disk(tmp_path):
 
     fixed = source.read_text(encoding="utf-8")
     assert "==" not in fixed
-    assert fixed == "*** Variables ***\n${one}=   1\n${two}=           2\n"
+    assert fixed == "*** Variables ***\n${ONE}=   1\n${TWO}=           2\n"

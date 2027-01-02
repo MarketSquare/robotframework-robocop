@@ -7,6 +7,8 @@ import re
 from typing import TYPE_CHECKING
 
 from robot.api import Token
+from robot.errors import VariableError
+from robot.variables.search import search_variable
 
 from robocop.files import is_init_file
 from robocop.linter import sonar_qube
@@ -15,6 +17,7 @@ from robocop.linter.rules import FixableRule, Rule, RuleParam, RuleSeverity
 from robocop.linter.utils import misc as utils
 from robocop.parsing.run_keywords import BDD_PREFIXES, is_bdd_prefix
 from robocop.parsing.string_operations import StringPart, get_unmasked_string, map_string_to_mask
+from robocop.parsing.variables import VariableMatches  # type: ignore[attr-defined]
 from robocop.version_handling import ROBOT_VERSION
 
 if TYPE_CHECKING:
@@ -687,7 +690,46 @@ class NotCapitalizedTestCaseTitleRule(Rule):
             break
 
 
-class SectionVariableNotUppercaseRule(Rule):
+VARIABLE_NAME_DELIMITERS = frozenset(".[(:")
+
+
+def _uppercase_name_part(name: str) -> str:
+    """Uppercase the name, leaving item access, extended syntax and type conversion untouched."""
+    for index, char in enumerate(name):
+        if char in VARIABLE_NAME_DELIMITERS:
+            return name[:index].upper() + name[index:]
+    return name.upper()
+
+
+def is_uppercase_variable_name(name: str) -> bool:
+    """Check the same way the rule does: the name without type conversion has to be uppercase."""
+    try:
+        base = search_variable(name).base
+    except VariableError:
+        return True
+    if not base:
+        return True
+    return utils.remove_variable_type_conversion(base).isupper()
+
+
+def uppercase_variable_name(name: str) -> str:
+    """Uppercase the parts of a variable name, keeping nested variables, item access and types as they are."""
+    try:
+        matches = list(VariableMatches(name))
+    except VariableError:
+        return name
+    if not matches:
+        return _uppercase_name_part(name)
+    parts = []
+    for match in matches:
+        parts.append(_uppercase_name_part(match.before))
+        parts.append(f"{match.name[:2]}{uppercase_variable_name(match.base)}}}")
+        parts.extend(f"[{item}]" for item in match.items)
+    parts.append(_uppercase_name_part(matches[-1].after))
+    return "".join(parts)
+
+
+class SectionVariableNotUppercaseRule(FixableRule):
     """
     Section variable name is not uppercase.
 
@@ -701,6 +743,10 @@ class SectionVariableNotUppercaseRule(Rule):
         *** Variables ***
         ${SECTION_VARIABLE}    value
 
+    The fix uppercases the variable name. Nested variables are uppercased with it, while item access such as
+    ``${dict}[key]``, extended syntax such as ``&{dict.attr}`` and type conversion such as ``${count: int}`` are
+    left as they are, because a dictionary key and a type name are case sensitive.
+
     """
 
     name = "section-variable-not-uppercase"
@@ -713,6 +759,8 @@ class SectionVariableNotUppercaseRule(Rule):
         clean_code=sonar_qube.CleanCodeAttribute.IDENTIFIABLE, issue_type=sonar_qube.SonarQubeIssueType.CODE_SMELL
     )
     deprecated_names = ("0309",)
+    fix_availability = FixAvailability.ALWAYS
+    fix_suggestion = "Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}')."
 
     def check(self, token: Token, var_name: str) -> None:
         # in Variables section, everything needs to be in uppercase
@@ -724,6 +772,28 @@ class SectionVariableNotUppercaseRule(Rule):
             lineno=token.lineno,
             col=token.col_offset + 1,
             end_col=token.col_offset + len(token.value) + 1,
+        )
+
+    def fix(self, diag: Diagnostic, source_lines: list[str]) -> Fix | None:
+        """Uppercase the variable name, keeping item access, nested variables and types as they are."""
+        variable_name = str(diag.reported_arguments["variable_name"])
+        line = source_lines[diag.range.start.line - 1]
+        if diag.range.start.line != diag.range.end.line:
+            return None
+        current = line[diag.range.start.character - 1 : diag.range.end.character - 1]
+        if current.strip() != variable_name:
+            return None
+        new_name = uppercase_variable_name(variable_name)
+        # a lowercase dictionary attribute such as &{dict.attr} keeps its case, so the name can stay non-uppercase
+        if new_name == variable_name or not is_uppercase_variable_name(new_name):
+            return None
+        prefix = current[: len(current) - len(current.lstrip())]
+        suffix = current[len(current.rstrip()) :]
+        edit = TextEdit.replace_at_range(self.rule_id, self.name, diag.range, f"{prefix}{new_name}{suffix}")
+        return Fix(
+            edits=[edit],
+            message=f"Rename '{variable_name}' to '{new_name}'",
+            applicability=FixApplicability.SAFE,
         )
 
 

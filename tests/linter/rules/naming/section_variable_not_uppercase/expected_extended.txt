@@ -6,6 +6,7 @@ test.robot:5:1 NAME08 Section variable '${my_var}' name is not uppercase
    | ^^^^^^^^^ NAME08
  6 | ${My Var}  5
  7 | ${my var}  6
+   | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
    |
 
 test.robot:6:1 NAME08 Section variable '${My Var}' name is not uppercase
@@ -16,6 +17,7 @@ test.robot:6:1 NAME08 Section variable '${My Var}' name is not uppercase
    | ^^^^^^^^^ NAME08
  7 | ${my var}  6
  8 | ${MyVar}   7
+   | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
    |
 
 test.robot:7:1 NAME08 Section variable '${my var}' name is not uppercase
@@ -26,6 +28,7 @@ test.robot:7:1 NAME08 Section variable '${my var}' name is not uppercase
    | ^^^^^^^^^ NAME08
  8 | ${MyVar}   7
  9 | ${My_Var}  8
+   | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
    |
 
 test.robot:8:1 NAME08 Section variable '${MyVar}' name is not uppercase
@@ -36,6 +39,7 @@ test.robot:8:1 NAME08 Section variable '${MyVar}' name is not uppercase
    | ^^^^^^^^ NAME08
  9 | ${My_Var}  8
 10 | ${myVar}   9
+   | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
    |
 
 test.robot:9:1 NAME08 Section variable '${My_Var}' name is not uppercase
@@ -46,6 +50,7 @@ test.robot:9:1 NAME08 Section variable '${My_Var}' name is not uppercase
    | ^^^^^^^^^ NAME08
 10 | ${myVar}   9
 11 | ${MY_var}  10
+   | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
    |
 
 test.robot:10:1 NAME08 Section variable '${myVar}' name is not uppercase
@@ -56,6 +61,7 @@ test.robot:10:1 NAME08 Section variable '${myVar}' name is not uppercase
     | ^^^^^^^^ NAME08
  11 | ${MY_var}  10
  12 | ${MY_VAR}
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:11:1 NAME08 Section variable '${MY_var}' name is not uppercase
@@ -66,6 +72,7 @@ test.robot:11:1 NAME08 Section variable '${MY_var}' name is not uppercase
     | ^^^^^^^^^ NAME08
  12 | ${MY_VAR}
  13 | ...         11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:14:1 NAME08 Section variable '${my_var}' name is not uppercase
@@ -76,6 +83,7 @@ test.robot:14:1 NAME08 Section variable '${my_var}' name is not uppercase
     | ^^^^^^^^^ NAME08
  15 | ...         12
  16 |  ${var}  1
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:16:1 NAME08 Section variable '${var}' name is not uppercase
@@ -86,6 +94,7 @@ test.robot:16:1 NAME08 Section variable '${var}' name is not uppercase
     | ^^^^^^^ NAME08
  17 |  @{var3}  a
  18 |  ...      b
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:17:1 NAME08 Section variable '@{var3}' name is not uppercase
@@ -96,6 +105,7 @@ test.robot:17:1 NAME08 Section variable '@{var3}' name is not uppercase
     | ^^^^^^^^ NAME08
  18 |  ...      b
  19 |  ...      c
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:21:1 NAME08 Section variable '@{var4}' name is not uppercase
@@ -106,6 +116,7 @@ test.robot:21:1 NAME08 Section variable '@{var4}' name is not uppercase
     | ^^^^^^^ NAME08
  22 | ...      1
  23 |  ...     2
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:25:1 NAME08 Section variable '${MY_VAR${var}}' name is not uppercase
@@ -114,6 +125,7 @@ test.robot:25:1 NAME08 Section variable '${MY_VAR${var}}' name is not uppercase
     | ^^^^^^^^^^^^^^^ NAME08
  26 | ${MY VAR${VAR}}  11
  27 | ${${var}MY VAR${VAR}}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:27:1 NAME08 Section variable '${${var}MY VAR${VAR}}' name is not uppercase
@@ -124,6 +136,7 @@ test.robot:27:1 NAME08 Section variable '${${var}MY VAR${VAR}}' name is not uppe
     | ^^^^^^^^^^^^^^^^^^^^^ NAME08
  28 | ${${var${VAR}}MY VAR${VAR}}  11
  29 | ${@{VAR}[1]MY_VAR&{var.param}}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:28:1 NAME08 Section variable '${${var${VAR}}MY VAR${VAR}}' name is not uppercase
@@ -134,6 +147,7 @@ test.robot:28:1 NAME08 Section variable '${${var${VAR}}MY VAR${VAR}}' name is no
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^ NAME08
  29 | ${@{VAR}[1]MY_VAR&{var.param}}  11
  30 | ${${var${VAR}}my_var}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:29:1 NAME08 Section variable '${@{VAR}[1]MY_VAR&{var.param}}' name is not uppercase
@@ -144,6 +158,7 @@ test.robot:29:1 NAME08 Section variable '${@{VAR}[1]MY_VAR&{var.param}}' name is
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ NAME08
  30 | ${${var${VAR}}my_var}  11
  31 | ${${VAR}my_var}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:30:1 NAME08 Section variable '${${var${VAR}}my_var}' name is not uppercase
@@ -154,6 +169,7 @@ test.robot:30:1 NAME08 Section variable '${${var${VAR}}my_var}' name is not uppe
     | ^^^^^^^^^^^^^^^^^^^^^ NAME08
  31 | ${${VAR}my_var}  11
  32 | ${${VAR}my_var${var}}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:31:1 NAME08 Section variable '${${VAR}my_var}' name is not uppercase
@@ -164,6 +180,7 @@ test.robot:31:1 NAME08 Section variable '${${VAR}my_var}' name is not uppercase
     | ^^^^^^^^^^^^^^^ NAME08
  32 | ${${VAR}my_var${var}}  11
  33 | ${@{VAR}[1]my_var}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:32:1 NAME08 Section variable '${${VAR}my_var${var}}' name is not uppercase
@@ -174,6 +191,7 @@ test.robot:32:1 NAME08 Section variable '${${VAR}my_var${var}}' name is not uppe
     | ^^^^^^^^^^^^^^^^^^^^^ NAME08
  33 | ${@{VAR}[1]my_var}  11
  34 | ${@{VAR}[1]my_var&{var.param}}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:33:1 NAME08 Section variable '${@{VAR}[1]my_var}' name is not uppercase
@@ -183,6 +201,7 @@ test.robot:33:1 NAME08 Section variable '${@{VAR}[1]my_var}' name is not upperca
  33 | ${@{VAR}[1]my_var}  11
     | ^^^^^^^^^^^^^^^^^^ NAME08
  34 | ${@{VAR}[1]my_var&{var.param}}  11
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 test.robot:34:1 NAME08 Section variable '${@{VAR}[1]my_var&{var.param}}' name is not uppercase
@@ -191,6 +210,8 @@ test.robot:34:1 NAME08 Section variable '${@{VAR}[1]my_var&{var.param}}' name is
  33 | ${@{VAR}[1]my_var}  11
  34 | ${@{VAR}[1]my_var&{var.param}}  11
     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ NAME08
+    | Suggestion: Uppercase the variable name (e.g., '${SECTION_VARIABLE}' instead of '${section_variable}').
     |
 
 Found 20 issues.
+20 fixable with the '--fix' option.

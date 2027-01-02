@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from tests.linter.utils import RuleAcceptance
 
 
@@ -39,3 +41,17 @@ class TestRuleAcceptance(RuleAcceptance):
 
     def test_set_local_variable(self):
         self.check_rule(src_files=["set_local_variable.robot"], expected_file="expected_output_set_local_variable.txt")
+
+    def test_section_variables(self):
+        shared_dir = Path(__file__).parent.parent / "inconsistent_variable_name"
+        result = self.check_rule(
+            src_files=["section_variables.robot"],
+            test_dir=shared_dir,
+            compare_output=False,
+        )
+        assert result is not None
+        assert result.strip() == (
+            "section_variables.robot:23:5 [W] VAR08 Variable '${myVar}' may overwrite similar variable "
+            "inside 'Local Assignment Shadowing Section Variable' TestCase\n\n"
+            "Found 1 issue."
+        )

@@ -1,0 +1,12 @@
+section_variables.robot:3:19:3:28 [W] VAR10 Variable '${my_var}' has inconsistent naming. First used as '${MY_VAR}'
+section_variables.robot:4:19:4:31 [W] VAR10 Variable '${after_var}' has inconsistent naming. First used as '${AFTER_VAR}'
+section_variables.robot:14:12:14:21 [W] VAR10 Variable '${my_var}' has inconsistent naming. First used as '${MY_VAR}'
+section_variables.robot:15:12:15:21 [W] VAR10 Variable '${my var}' has inconsistent naming. First used as '${MY_VAR}'
+section_variables.robot:16:12:16:22 [W] VAR10 Variable '${my_list}' has inconsistent naming. First used as '${MY_LIST}'
+section_variables.robot:17:12:17:22 [W] VAR10 Variable '${my_dict}' has inconsistent naming. First used as '${MY_DICT}'
+section_variables.robot:18:12:18:23 [W] VAR10 Variable '${late_var}' has inconsistent naming. First used as '${LATE_VAR}'
+section_variables.robot:20:12:20:22 [W] VAR10 Variable '${dup_var}' has inconsistent naming. First used as '${DUP_VAR}'
+section_variables.robot:28:12:28:21 [W] VAR10 Variable '${My_Var}' has inconsistent naming. First used as '${MY_VAR}'
+section_variables.robot:29:12:29:24 [W] VAR10 Variable '${other var}' has inconsistent naming. First used as '${OTHER_VAR}'
+
+Found 10 issues.

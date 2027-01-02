@@ -51,3 +51,10 @@ class TestRuleAcceptance(RuleAcceptance):
             expected_file="expected_output_set_local_variable.txt",
             issue_format="end_col",
         )
+
+    def test_section_variables(self):
+        self.check_rule(
+            src_files=["section_variables.robot"],
+            expected_file="expected_output_section_variables.txt",
+            issue_format="end_col",
+        )

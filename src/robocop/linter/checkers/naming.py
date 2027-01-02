@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING
 
 from robot.api import Token
 from robot.errors import VariableError
-from robot.parsing.model.statements import Arguments
+from robot.parsing.model.blocks import VariableSection
+from robot.parsing.model.statements import Arguments, Variable
 from robot.variables.search import search_variable
 
 from robocop.linter.rules import VisitorChecker, variables
@@ -19,7 +20,7 @@ from robocop.version_handling import ROBOT_VERSION, TYPE_SUPPORTED
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from robot.parsing.model.blocks import For, If, Keyword, TestCase, While
+    from robot.parsing.model.blocks import File, For, If, Keyword, TestCase, While
     from robot.parsing.model.statements import (
         KeywordCall,
         Node,
@@ -37,13 +38,49 @@ class SimilarVariableChecker(VisitorChecker):
     _VAR_PATTERN = re.compile(r"[$@%&]\{([^{}]+)}")
 
     def __init__(self) -> None:
+        self.section_variables: defaultdict[str, list[str]] = defaultdict(list)
         self.assigned_variables: defaultdict[str, list[str]] = defaultdict(list)
         self.parent_name = ""
         self.parent_type = ""
         super().__init__()
 
+    def reset_assigned_variables(self) -> None:
+        self.assigned_variables = defaultdict(
+            list, {key: list(values) for key, values in self.section_variables.items()}
+        )
+
+    def collect_section_variable(self, node: Variable) -> None:
+        var_token = node.get_token(Token.VARIABLE)
+        if var_token is None:
+            return
+        variable_match = search_variable(var_token.value, ignore_errors=True)
+        if not variable_match.base:
+            return
+        name = utils.remove_variable_type_conversion(variable_match.base) if TYPE_SUPPORTED else variable_match.base
+        normalized = utils.normalize_robot_name(name)
+        if normalized not in self.section_variables:
+            self.section_variables[normalized].append(name)
+
+    def visit_File(self, node: File) -> None:  # noqa: N802
+        self.section_variables = defaultdict(list)
+        for section in node.sections:
+            if isinstance(section, VariableSection):
+                for statement in section.body:
+                    if isinstance(statement, Variable) and not statement.errors:
+                        self.collect_section_variable(statement)
+        self.reset_assigned_variables()
+        self.parent_name = ""
+        self.parent_type = ""
+        self.generic_visit(node)
+
+    def visit_Variable(self, node: Variable) -> None:  # noqa: N802
+        if node.errors:
+            return
+        for token in node.get_tokens(Token.ARGUMENT):
+            self.find_not_nested_variable(token)
+
     def visit_Keyword(self, node: Keyword) -> None:  # noqa: N802
-        self.assigned_variables = defaultdict(list)
+        self.reset_assigned_variables()
         self.parent_name = node.name
         self.parent_type = type(node).__name__
         name_token = node.header.get_token(Token.KEYWORD_NAME)
@@ -52,7 +89,7 @@ class SimilarVariableChecker(VisitorChecker):
         self.generic_visit(node)
 
     def visit_TestCase(self, node: TestCase) -> None:  # noqa: N802
-        self.assigned_variables = defaultdict(list)
+        self.reset_assigned_variables()
         self.parent_name = node.name
         self.parent_type = type(node).__name__
         self.generic_visit(node)
